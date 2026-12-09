@@ -2,6 +2,8 @@
 
 An education-first 3D playground game for first graders. Pick one of 12 subjects (Math, Reading, Spelling, Science, Social Studies, Geography, Health, Safety, Feelings & Friends, Time & Money, Art, Music), pick one of its 5–7 quizzes, answer five questions, and win outfits for your stickman (28 to collect) or unlock playground rides (12: trampoline, slide, swings, merry-go-round, seesaw, roller coaster, Ferris wheel, Super Flyer, spinning teacups, zip line, dino bouncer, monkey bars). Winning quizzes also earns Bronze, Silver, Gold and Diamond trophies for each subject, shown on the Trophy Shelf in the park. When an answer is wrong, Professor Pickles pops up, explains the right answer, and the kid tries again.
 
+The park is laid out like a small theme park. You come in through the Main Gate and walk up Main Street, past the Food Court, to the Schoolhouse on the central plaza. From the plaza, themed paths lead out to the Playground, the Fairground, the Thrill Zone (roller coaster and zip line), the Duck Pond and the Flower Garden, each with its own entrance arch. In the Food Court, the Snack Shack and the Juice Bar give out free snacks and drinks. The kid holds and eats them, and healthy picks get a cheer. The 🗺️ Map button shows the whole park and can jump the kid to any area.
+
 Runs in any modern browser on PC and iPad. No build step is needed to play.
 
 ## Play it
@@ -20,7 +22,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
 **Controls:**
-- **Keyboard:** WASD or arrow keys to move, Shift to sprint, Space to jump (press it again in the air for a front flip; hold it while wearing wings, a jetpack or balloons to glide), E to play a ride.
+- **Keyboard:** WASD or arrow keys to move, Shift to sprint, Space to jump (press it again in the air for a front flip; hold it while wearing wings, a jetpack or balloons to glide), E to play a ride, open a food stand, or read the map board.
 - **Touch:** joystick to move, the RUN button to sprint (or push the joystick all the way), JUMP, and the green PLAY button.
 
 ## What's inside
@@ -28,7 +30,8 @@ python3 -m http.server 8000     # then open http://localhost:8000
 | Folder | What it is | How it's made |
 |---|---|---|
 | `index.html`, `js/game.js` | The game: UI, quizzes, physics, animation, rides | Hand-written. three.js r128 is vendored in `vendor/` |
-| `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, trophies, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` + `build_more.py` (Blender 5.0 `bpy`) |
+| `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, trophies, schoolhouse, food stands and snacks, arches, park props, ground, coaster | `tools/blender/build_models.py` + `build_more.py` + `build_world.py` (Blender 5.0 `bpy`) |
+| `data/layout.json` | The park plan: paths, plazas, zones, arches, ride spots, stands, benches, trees. Both the Blender ground and the game read it | Hand-edited |
 | `data/coaster.json` | The roller-coaster path, shared by the Blender track and the ride | Same Blender script |
 | `data/questions.json` | 457 first-grade questions: 63 quizzes in 12 subjects | `tools/questions/build.mjs` from `tools/questions/bank.mjs` |
 | `assets/audio/voice/*.mp3`, `data/voice.json` | Narrator and Professor Pickles voices, one file per quiz | `tools/voice/render_voice.py` ([Kokoro](https://github.com/thewh1teagle/kokoro-onnx) neural TTS) |
@@ -44,7 +47,7 @@ pip install kokoro-onnx soundfile numpy          # plus ffmpeg on PATH
 #   https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 python tools/voice/render_voice.py --models /path/to/model/folder
 
-# 3D models (Blender 5.0 as a Python module, Python 3.11)
+# 3D models (Blender 5.0 as a Python module, Python 3.11). To move things around the park, edit data/layout.json first
 pip install bpy
 python tools/blender/build_models.py
 

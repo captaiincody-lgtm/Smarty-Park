@@ -192,6 +192,7 @@ def build_player():
         a = empty('Arm' + side, (x, 0, 1.78), body)
         capsule('ArmMesh' + side, .075, .72, BODY, a, (0, 0, 0), taper=.85)
         sphere('Hand' + side, .105, sk, a, (0, 0, -.76), seg=16, rings=10)
+        if side == 'R': empty('HoldR', (0, -.04, -.8), a)      # where held snacks and drinks attach
         l = empty('Leg' + side, (x * .45, 0, .95), body)
         capsule('LegMesh' + side, .085, .8, BODY, l, (0, 0, 0), taper=.9)
         shoe = box('Shoe' + side, (.19, .3, .14), mat(INK), l, (0, -.05, -.84), bevel=.065)
@@ -442,11 +443,13 @@ def build_slide():
     return S
 
 # ------------------------------------------------------------------ COASTER (shares its path with the game)
+LAYOUT = json.load(open(os.path.join(ROOT, 'data', 'layout.json')))
 def coaster_path(n=720):
-    ps = R(330); pts = []
-    for i in range(n):
-        f = i / n * 2 * math.pi; phi = ps + f; r = 24.5 + 1.4 * math.sin(2 * f); y = 1.4 + 2.6 * (1 - math.cos(3 * f))
-        pts.append((math.sin(phi) * r, y, math.cos(phi) * r))   # three.js coords
+    c = LAYOUT['coaster']; pts = []
+    for i in range(n):        # an oval loop in the Thrill Zone; the station (i=0) is on the side facing the hub
+        f = i / n * 2 * math.pi; phi = 1.5 * math.pi + f; m = 1 + .06 * math.sin(2 * f)
+        y = c['lo'] + (c['hi'] - c['lo']) / 2 * (1 - math.cos(c['hills'] * f))
+        pts.append((c['cx'] + c['rx'] * m * math.sin(phi), y, c['cz'] + c['rz'] * m * math.cos(phi)))   # three.js coords
     return pts
 def b3(p): return (p[0], -p[2], p[1])                         # three.js -> Blender
 
@@ -617,9 +620,10 @@ P = build_player(); build_cosmetics()
 for k, t in (('a_tramp', 'Trampoline'), ('a_slide', 'Super Slide'), ('a_swing', 'Swings'), ('a_merry', 'Merry-Go-Round'), ('a_seesaw', 'Seesaw'), ('a_coaster', 'Roller Coaster')):
     build_sign(k, t)
 build_tramp(); build_swing(); build_merry(); build_seesaw(); build_slide()
-C, K, pts = build_coaster(); build_school(); build_nature(); build_ground()
+C, K, pts = build_coaster(); build_school(); build_nature()
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_more; build_more.install(globals())
+import build_world; build_world.install(globals(), LAYOUT)
 
 # the badge glyph is not in Blender's built-in font; swap for a 5-point star mesh
 b = bpy.data.objects.get('Badge')

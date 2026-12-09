@@ -51,6 +51,10 @@ const SYN = {
   correct() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .14, i * .08)) }, wrong() { tone(900, .55, 'sine', .12, 0, 180) },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, 'triangle', .14, i * .1)) }, click() { tone(700, .06, 'triangle', .07) }
 };
+function noiseFx(dur, f0, f1, vol) { const a = ac(); if (!a) return; const n = a.createBuffer(1, Math.max(1, a.sampleRate * dur | 0), a.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = n; const fl = a.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(f0, a.currentTime); fl.frequency.exponentialRampToValueAtTime(f1, a.currentTime + dur); const g = a.createGain(); g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + dur); s.connect(fl); fl.connect(g); g.connect(G.sfx); s.start() }
+SYN.munch = () => [0, 140, 280].forEach(w => setTimeout(() => noiseFx(.09, 1100, 600, .35), w));
+SYN.slurp = () => noiseFx(.5, 450, 2400, .28);
+SYN.burp = () => { tone(130, .5, 'sawtooth', .13, 0, 62); tone(95, .45, 'square', .05, .05, 60) };
 function sfx(name, vol) {
   const a = ac(); if (!a) return;
   const seg = DATA.audio && DATA.audio.sfx && DATA.audio.sfx[name];
@@ -105,7 +109,7 @@ function speakDevice(parts) {
 }
 
 /* ================= data ================= */
-const DATA = { q: null, voice: null, audio: null, coaster: null };
+const DATA = { q: null, voice: null, audio: null, coaster: null, layout: null };
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json() });
 
 /* ================= Professor Pickles (2D mascot in the UI) ================= */
@@ -252,6 +256,55 @@ function updShelf() {
   });
 }
 
+/* ================= snacks & drinks (free!) ================= */
+const MENU = {
+  food: { title: '🍕 Snack Shack', sub: 'Everything is FREE today! Pick a yummy snack:', items: [
+    { id: 'pizza', name: 'Cheesy Pizza', icon: '🍕', tag: 'Super-stretchy cheese!' }, { id: 'icecream', name: 'Sprinkle Cone', icon: '🍦', tag: 'Strawberry + mint with a cherry on top' },
+    { id: 'popcorn', name: 'Popcorn Party', icon: '🍿', tag: 'Pop, pop, POP!' }, { id: 'hotdog', name: 'Hot Dog', icon: '🌭', tag: 'With a mustard squiggle' },
+    { id: 'fruit', name: 'Fruit Cup', icon: '🍓', tag: 'Berries, grapes, kiwi and orange', healthy: true }, { id: 'veggies', name: 'Veggie Sticks', icon: '🥕', tag: 'Crunchy carrots and celery', healthy: true },
+    { id: 'cookie', name: 'Giant Cookie', icon: '🍪', tag: 'Rainbow candy chips!' }] },
+  drink: { title: '🥤 Juice Bar', sub: 'Everything is FREE today! Pick a drink:', items: [
+    { id: 'lemonade', name: 'Pink Lemonade', icon: '🍋', tag: 'Sweet, sour and PINK!' }, { id: 'smoothie', name: 'Strawberry Smoothie', icon: '🍓', tag: 'Topped with whipped cream', healthy: true },
+    { id: 'milk', name: 'Chocolate Milk', icon: '🥛', tag: 'Moo-licious!' }, { id: 'water', name: 'Ice-Cold Water', icon: '💧', tag: 'The best drink for your body', healthy: true },
+    { id: 'oj', name: 'Orange Juice', icon: '🍊', tag: 'Fresh-squeezed sunshine', healthy: true }, { id: 'slushie', name: 'Rainbow Slushie', icon: '🌈', tag: 'Brain freeze... the fun kind!' }] }
+};
+function openStand(kind) { sfx('click'); const m = MENU[kind]; open(`<button class="x" data-x aria-label="Close">✕</button><h2>${m.title}</h2><p class="sub">${m.sub}</p><div class="prz">${m.items.map(it => `<button class="pz snack" data-snack="${kind}|${it.id}"><span class="em">${it.icon}</span>${esc(it.name)}<small>${esc(it.tag)}</small>${it.healthy ? '<em class="hl">⭐ Healthy pick</em>' : ''}</button>`).join('')}</div>`) }
+let HOLD = null;
+function takeSnack(kind, id) { const it = MENU[kind].items.find(x => x.id === id); close(); if (!GL || !it) return; dropSnack(); const o = clone((kind === 'food' ? 'Food_' : 'Drink_') + id); o.traverse(m => { if (m.isMesh) m.castShadow = true }); NODES.HoldR.add(o); HOLD = { o, kind, it, t: 0, n: 0, bite: 0 }; sfx('click'); toast(`Here's your ${it.name}! ${kind === 'food' ? 'Nom nom!' : 'Slurp!'} ${it.icon}`) }
+function dropSnack() { if (HOLD) { NODES.HoldR.remove(HOLD.o); HOLD = null } }
+function updSnack(dt) {
+  if (!HOLD) return; HOLD.t += dt; if (HOLD.bite > 0) HOLD.bite -= dt;
+  if (HOLD.t > 1.5 && HOLD.bite <= 0 && !ride) {
+    HOLD.t = 0; HOLD.n++; HOLD.bite = .6; const h = HOLD;
+    setTimeout(() => { if (HOLD !== h) return; const food = h.kind === 'food'; food ? SYN.munch() : SYN.slurp(); const hp = V(); NODES.HoldR.getWorldPosition(hp); if (food) dust(hp, 5, .25, h.it.id === 'cookie' || h.it.id === 'pizza' ? '#e0a050' : '#ffffff', .35); if (food) h.o.scale.setScalar(Math.max(.3, 1 - h.n / 3)); if (h.n >= 3) setTimeout(() => { if (HOLD === h) finishSnack() }, 450) }, 300);
+  }
+}
+function finishSnack() {
+  const h = HOLD; dropSnack();
+  if (h.kind === 'drink' && Math.random() < .45) { setTimeout(() => { SYN.burp(); cheerText('*BURP!* 😳') }, 350); toast(`Ahhh, refreshing! ${h.it.icon}`) }
+  else toast(h.it.healthy ? `Healthy choice! Your body says thank you! ⭐` : `Yum! That ${h.it.name} was delicious! ${h.it.icon}`);
+  if (h.it.healthy) { confetti(18); AN.cheer = 1.2 }
+}
+
+/* ================= park map with fast travel ================= */
+let MAPGO = [];
+function openMap() {
+  sfx('click'); if (!DATA.layout) return; const LY = DATA.layout, pd = LY.pond, c = LY.coaster, f = v => (+v).toFixed(1);
+  let svg = `<svg viewBox="-86 -86 172 172" class="pmap" role="img" aria-label="Map of Smarty Park"><circle r="${LY.radius}" fill="#7fd96a" stroke="#ff5fa2" stroke-width="1.6"/>`;
+  for (const pl of LY.pads.concat(LY.plazas)) svg += `<circle cx="${pl.x}" cy="${pl.z}" r="${pl.r}" fill="#${pl.color}"/>`;
+  for (const p of LY.paths) svg += `<polyline points="${p.pts.map(q => q.join(',')).join(' ')}" fill="none" stroke="#f2c46b" stroke-width="${p.w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const r of LY.rings) svg += `<circle cx="${r.x}" cy="${r.z}" r="${(r.r0 + r.r1) / 2}" fill="none" stroke="#f2c46b" stroke-width="${r.r1 - r.r0}"/>`;
+  svg += `<ellipse cx="${pd.x}" cy="${pd.z}" rx="${pd.rx}" ry="${pd.rz}" fill="#4cc3ff"/><ellipse cx="${c.cx}" cy="${c.cz}" rx="${c.rx}" ry="${c.rz}" fill="none" stroke="#ff3d6e" stroke-width="1.8"/>`;
+  const ic = (x, z, e, op, sz) => `<text x="${f(x)}" y="${f(z)}" font-size="${sz || 6}" text-anchor="middle" dominant-baseline="central" opacity="${op}">${e}</text>`;
+  for (const [id, r] of Object.entries(LY.rides)) svg += ic(r.x, r.z, ITEM[id].icon, owns(id) ? 1 : .35, 5.5);
+  svg += ic(c.cx, c.cz, '🎢', owns('a_coaster') ? 1 : .35, 8) + ic(LY.school.x, LY.school.z, '🏫', 1, 8) + ic(LY.stands.food.x, LY.stands.food.z, '🍕', 1, 6) + ic(LY.stands.drink.x, LY.stands.drink.z, '🥤', 1, 6) + ic(LY.shelf.x, LY.shelf.z, '🏆', 1, 5) + ic(LY.fountain.x, LY.fountain.z, '⛲', 1, 5) + ic(pd.x, pd.z, '🦆', 1, 7) + ic(-42, 46, '🌷', 1, 7) + ic(LY.gate.x, LY.gate.z - 3, '🎟️', 1, 6);
+  for (const [t, x, z] of [['Playground', -48, -25], ['Fairground', 0, -79], ['Thrill Zone', 55, -31], ['Food Court', 0, 25.5], ['Duck Pond', 42, 59], ['Flower Garden', -42, 60], ['Main Gate', 0, 85]]) svg += `<text x="${x}" y="${z}" class="zl" text-anchor="middle">${t}</text>`;
+  const P = player.position; svg += `<circle cx="${f(P.x)}" cy="${f(P.z)}" r="3.4" class="me"/><text x="${f(P.x)}" y="${f(P.z - 5.5)}" class="zl" text-anchor="middle">YOU</text></svg>`;
+  MAPGO = [['🏫', 'Schoolhouse', 0, -1.2], ['🏆', 'Trophy Shelf', LY.shelf.x, LY.shelf.z + 2.6], ['🍕', 'Snack Shack', -8, 34], ['🥤', 'Juice Bar', 8, 34], ['🛝', 'Playground', -35, 0], ['🎡', 'Fairground', 0, -39], ['🎢', 'Thrill Zone', 34, -1.5], ['🦆', 'Duck Pond', 34, 41], ['🌷', 'Flower Garden', -38, 47.4], ['🎟️', 'Main Gate', 0, 70]];
+  open(`<button class="x" data-x aria-label="Close">✕</button><h2>🗺️ Park Map</h2><p class="sub">Tap a place to zoom right there!</p><div class="mapwrap">${svg}<div class="go">${MAPGO.map((p, i) => `<button class="btn gobtn" data-go="${i}">${p[0]} ${p[1]}</button>`).join('')}</div></div>`);
+}
+function travel(i) { const p = MAPGO[i]; if (!p || !GL) return; close(); if (ride) return; player.position.set(p[2], 0, p[3]); PH.vel.set(0, 0, 0); PH.ground = true; lastNear = undefined; camFocus.set(p[2], 1.4, p[3]); camera.position.set(p[2], 10.9, p[3] + 13.5); sfx('whoosh', .6); dust(player.position, 14, 1.2); toast(`${p[0]} ${p[1]}!`) }
+
 /* ================= closet ================= */
 let ctab = 'color';
 function openCloset() {
@@ -288,11 +341,13 @@ card.addEventListener('click', e => {
   if (t.dataset.p) { takePrize(t.dataset.p); return }
   if (t.dataset.tab) { sfx('click'); ctab = t.dataset.tab; openCloset(); return }
   if (t.dataset.w) { wear(t.dataset.w); return }
+  if (t.dataset.snack) { const [k, id] = t.dataset.snack.split('|'); takeSnack(k, id); return }
+  if (t.dataset.go != null) { travel(+t.dataset.go); return }
   if (t.id === 'vtest') { sayClips(['hello', 'sample'], ["Hi there! I'm Professor Pickles.", 'Which word rhymes with cat? Is it hat, dog, or cup?']); return }
   if (t.id === 'reset') { if (!resetArm) { resetArm = true; t.textContent = 'Tap again to really reset'; return } S = JSON.parse(JSON.stringify(DEF)); save(); resetArm = false; applyCos(); refreshLocks(); updHUD(); toast('Progress reset'); openGrown(); return }
 });
 card.addEventListener('change', e => { if (e.target.id === 'need') { S.need = +e.target.value; save() } if (e.target.id === 'vmode') { S.voiceMode = e.target.value; save() } if (e.target.id === 'mvol') { ac(); musicOn(e.target.value === '1') } });
-$('#bLearn').onclick = openLearn; $('#bTrophy').onclick = openTrophies; $('#bMusic').onclick = () => { ac(); musicOn(!MUS.on) }; $('#bCloset').onclick = () => { sfx('click'); openCloset() }; $('#bGrown').onclick = () => { sfx('click'); resetArm = false; openGrown() };
+$('#bLearn').onclick = openLearn; $('#bMap').onclick = openMap; $('#bTrophy').onclick = openTrophies; $('#bMusic').onclick = () => { ac(); musicOn(!MUS.on) }; $('#bCloset').onclick = () => { sfx('click'); openCloset() }; $('#bGrown').onclick = () => { sfx('click'); resetArm = false; openGrown() };
 
 /* ================= 3D WORLD ================= */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -310,113 +365,150 @@ function clone(name) { const o = GL.getObjectByName(name); if (!o) { console.war
 function node(root, name) { return root.getObjectByName(name) }
 
 const player = ok3d ? new THREE.Group() : null;
-const NODES = {}; const ST = {}; let CO = null; const SPOTS = []; const COLL = []; const DECOR = { trees: [], clouds: [], bflies: [], flowers: [] };
-let star = null, starFor = null, school = null;
-const RIDE_ANG = { a_tramp: 30, a_swing: 90, a_merry: 150, a_seesaw: 210, a_slide: 270 };
+const NODES = {}; const ST = {}; let CO = null; const SPOTS = []; const COLL = []; const DECOR = { clouds: [], bflies: [], ducks: [] };
+let star = null, starFor = null, school = null, SUN = null;
+const UP = ok3d ? V(0, 1, 0) : null;
+function findAll(root, re) { const out = []; if (root) root.traverse(o => { if (re.test(o.name)) out.push(o) }); return out }
+const local = (pos, yaw) => (lx, lz, ly) => (typeof lx === 'object' ? lx.clone() : V(lx, ly || 0, lz)).applyAxisAngle(UP, yaw).add(pos);
+function place(name, x, z, yawDeg) { const o = clone(name); o.position.set(x, 0, z); o.rotation.y = (yawDeg || 0) * D; scene.add(o); return o }
+/* Many copies of the same model (trees, lamps, benches...) are drawn as one instanced mesh each, so the big park stays fast on an iPad. */
+function scatter(name, list, opts) {
+  const proto = GL.getObjectByName(name); if (!proto || !list.length) return;
+  GL.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(proto.matrixWorld).invert();
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = V(), p = V();
+  proto.traverse(o => {
+    if (!o.isMesh) return; const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const im = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+    list.forEach((it, i) => { q.setFromAxisAngle(UP, it[2] || 0); sc.setScalar(it[3] || 1); p.set(it[0], 0, it[1]); m.compose(p, q, sc).multiply(rel); im.setMatrixAt(i, m) });
+    im.castShadow = !(opts && opts.noShadow); im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+  });
+}
+const cylC = (x, z, r, top, extra) => { const o = Object.assign({ t: 'c', x, z, r, top }, extra || {}); COLL.push(o); return o };
+const boxC = (x, z, hx, hz, yaw, top, extra) => { const o = Object.assign({ t: 'b', x, z, hx, hz, yaw, top }, extra || {}); COLL.push(o); return o };
 
 function buildWorld() {
-  scene = new THREE.Scene(); scene.background = new THREE.Color('#8fdcff'); scene.fog = new THREE.Fog('#8fdcff', 60, 150);
-  camera = new THREE.PerspectiveCamera(55, 1, .1, 400);
+  const LY = DATA.layout;
+  scene = new THREE.Scene(); scene.background = new THREE.Color('#8fdcff'); scene.fog = new THREE.Fog('#8fdcff', 90, 230);
+  camera = new THREE.PerspectiveCamera(55, 1, .1, 500);
   grad = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.LuminanceFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
   bodyMat = new THREE.MeshToonMaterial({ color: '#3b82f6', gradientMap: grad });
   scene.add(new THREE.HemisphereLight('#ffffff', '#5aa845', .55));
-  const sun = new THREE.DirectionalLight('#fff3d6', .62); sun.position.set(18, 34, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.far = 110; sun.shadow.bias = -.0006; scene.add(sun);
+  SUN = new THREE.DirectionalLight('#fff3d6', .62); SUN.castShadow = true; SUN.shadow.mapSize.set(2048, 2048); const sc = SUN.shadow.camera; sc.left = -42; sc.right = 42; sc.top = 42; sc.bottom = -42; sc.far = 120; SUN.shadow.bias = -.0006; scene.add(SUN); scene.add(SUN.target);
   scene.add(new THREE.AmbientLight('#ffffff', .08));
   GL.traverse(o => { if (o.isMesh) { o.material = toonFor(o.material); o.castShadow = true; o.receiveShadow = true } });
-  { const s = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffe066', fog: false })); s.position.set(45, 48, -80); scene.add(s) }
+  { const s = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffe066', fog: false })); s.position.set(90, 95, -160); scene.add(s) }
   const ground = clone('Ground'); ground.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(ground);
-  school = clone('School'); scene.add(school); NODES.qmark = node(school, 'QMark'); NODES.bell = node(school, 'Bell');
-  COLL.push({ t: 'b', x: 0, z: 0, hx: 2.25, hz: 1.9, yaw: 0, top: 9 });
-  SPOTS.push({ id: 'school', p: V(0, 0, 2.9), r: 3.2, label: '📚 Learn & Win!' });
-  // rides
-  for (const id of Object.keys(RIDE_ANG)) {
-    const a = RIDE_ANG[id] * D, g = clone('Ride_' + id.slice(2)); g.position.set(Math.sin(a) * 14.5, 0, Math.cos(a) * 14.5); scene.add(g);
-    const sg = clone('Sign_' + id); sg.position.copy(g.position).add(id === 'a_swing' ? V(0, 0, 2.6) : id === 'a_seesaw' ? V(1.2, 0, 2.3) : id === 'a_slide' ? V(1.8, 0, 3.4) : V(0, 0, 3.4)); scene.add(sg);
-    ST[id] = { g, sg, exit: g.position.clone().add(id === 'a_swing' ? V(-1.15, 0, 2.6) : id === 'a_seesaw' ? V(4.2, 0, 1.4) : id === 'a_slide' ? V(0, 0, 5.8) : V(0, 0, 3.3)) };
-    SPOTS.push({ id, p: g.position.clone().add(id === 'a_slide' ? V(0, 0, 2.5) : V(0, 0, 0)), r: id === 'a_slide' ? 3.6 : 3.8 });
-  }
-  const P = id => ST[id].g.position;
-  ST.a_tramp.mat = node(ST.a_tramp.g, 'TrampMat'); ST.a_tramp.coll = { t: 'c', x: P('a_tramp').x, z: P('a_tramp').z, r: 2.1, top: .9, bounce: true, ride: 'a_tramp' };
-  ST.a_swing.sw = [0, 1].map(i => ({ p: node(ST.a_swing.g, 'SwingPivot' + i), seat: node(ST.a_swing.g, 'SwingSeat' + i) }));
-  for (const sx of [-2.4, 2.4]) for (const sz of [-1.4, 1.4]) COLL.push({ t: 'c', x: P('a_swing').x + sx, z: P('a_swing').z + sz, r: .25, top: 9, ride: 'a_swing' });
-  ST.a_merry.rot = node(ST.a_merry.g, 'MerryRot'); ST.a_merry.seat = node(ST.a_merry.g, 'MerrySeat'); ST.a_merry.coll = { t: 'c', x: P('a_merry').x, z: P('a_merry').z, r: 2.45, top: .57, plat: 'merry', ride: 'a_merry' };
-  ST.a_seesaw.piv = node(ST.a_seesaw.g, 'SeesawPivot'); ST.a_seesaw.seat = node(ST.a_seesaw.g, 'SeesawSeat'); ST.a_seesaw.duck = node(ST.a_seesaw.g, 'Duck');
-  COLL.push({ t: 'c', x: P('a_seesaw').x, z: P('a_seesaw').z, r: .7, top: 1.05, ride: 'a_seesaw' });
-  COLL.push({ t: 'b', x: P('a_slide').x, z: P('a_slide').z - 2.15, hx: 1.0, hz: 1.0, yaw: 0, top: 3.62, ride: 'a_slide' });
-  [ST.a_tramp.coll, ST.a_merry.coll].forEach(c => COLL.push(c));
-  // coaster
-  const pts = DATA.coaster.points.map(p => V(p[0], p[1], p[2])); const curve = new THREE.CatmullRomCurve3(pts, true);
-  const track = clone('Coaster'); scene.add(track); const cart = clone('CoasterCart'); scene.add(cart);
-  const st0 = pts[0].clone(), inward = V(-st0.x, 0, -st0.z).normalize();
-  CO = { curve, cart, len: curve.getLength() };
-  ST.a_coaster = { g: track, extra: [cart], sg: clone('Sign_a_coaster'), exit: st0.clone().setY(0).add(inward.clone().multiplyScalar(3.2)) };
-  ST.a_coaster.sg.position.copy(st0).setY(0).add(inward.clone().multiplyScalar(2.6)).add(V(1.6, 0, 0)); scene.add(ST.a_coaster.sg);
-  SPOTS.push({ id: 'a_coaster', p: st0.clone().setY(0).add(inward.clone().multiplyScalar(1.4)), r: 3.6 });
-  placeCart(0);
-  buildNewRides();
-  // scenery (seeded so it looks the same every visit)
-  const rnd = seeded(7); const types = ['Tree_round', 'Tree_round2', 'Tree_blossom', 'Tree_lemon', 'Tree_lilac', 'Tree_pine'];
-  const addTree = (x, z, s, inside) => { const t = clone(types[Math.floor(rnd() * types.length)]); t.position.set(x, 0, z); t.scale.setScalar(s); t.rotation.y = rnd() * 6.28; scene.add(t); let cn = null; t.traverse(o => { if (!cn && /^Canopy/.test(o.name)) cn = o }); DECOR.trees.push({ n: cn || t, ph: rnd() * 6 }); if (inside) COLL.push({ t: 'c', x, z, r: .45 * s, top: 9 }) };
-  for (let i = 0; i < 56; i++) { const a = rnd() * PI * 2, r = 48 + rnd() * 28; addTree(Math.sin(a) * r, Math.cos(a) * r, .9 + rnd() * .7) }
-  for (const a of [10, 35, 85, 150, 205, 232, 290, 320]) addTree(Math.sin(a * D) * 40.5, Math.cos(a * D) * 40.5, .95, true);
-  for (const a of [0, 60, 120, 180, 240, 300]) addTree(Math.sin(a * D) * 19.5, Math.cos(a * D) * 19.5, .85, true);
-  const okSpot = (x, z, pad) => { const r = Math.hypot(x, z); if (r > 21.5 && r < 27) return false; if (r > 30 && r < 32.2) return false; if (r < 11.5 || r > 42) return false; for (const s of SPOTS) if (Math.hypot(x - s.p.x, z - s.p.z) < pad + (s.big || 3.2)) return false; return true };
-  for (let i = 0, n = 0; i < 700 && n < 210; i++) { const a = rnd() * PI * 2, r = 11.5 + rnd() * 30.5; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (!okSpot(x, z, 1)) continue; const f = clone(['Flower_pink', 'Flower_yellow', 'Flower_white', 'Flower_purple'][n % 4]); f.position.set(x, 0, z); f.scale.setScalar(1.1 + rnd() * .5); f.rotation.y = rnd() * 6; f.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(f); DECOR.flowers.push({ n: f, ph: rnd() * 6 }); n++ }
-  for (let i = 0, n = 0; i < 200 && n < 10; i++) { const a = rnd() * PI * 2, r = 15 + rnd() * 6; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (!okSpot(x, z, 2)) continue; const b = clone('Bush'); b.position.set(x, 0, z); b.rotation.y = rnd() * 6; scene.add(b); COLL.push({ t: 'c', x, z, r: .9, top: .95 }); n++ }
-  for (let i = 0; i < 7; i++) { const a = (i / 7 + .03) * PI * 2, r = 28.6; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.hypot(x - st0.x, z - st0.z) < 5) continue; const k = clone('Rock'); k.position.set(x, 0, z); k.rotation.y = a; scene.add(k); COLL.push({ t: 'c', x, z, r: .9, top: .75 }) }
-  for (const a of [45, 135, 225, 315]) { const r = 7.0, x = Math.sin(a * D) * r, z = Math.cos(a * D) * r; const b = clone('Bench'); b.position.set(x, 0, z); b.rotation.y = a * D + PI; scene.add(b); COLL.push({ t: 'b', x, z, hx: 1.15, hz: .5, yaw: a * D + PI, top: .62 }) }
-  for (let i = 0; i < 10; i++) { const c = clone('Cloud'); c.position.set(rnd() * 140 - 70, 22 + rnd() * 10, -60 + rnd() * 80); c.scale.setScalar(.8 + rnd() * .7); c.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(c); DECOR.clouds.push(c) }
-  for (let i = 0; i < 7; i++) { const b = clone('Butterfly'); b.scale.setScalar(1.6); scene.add(b); const a = rnd() * PI * 2, r = 12 + rnd() * 14; DECOR.bflies.push({ n: b, c: V(Math.sin(a) * r, 0, Math.cos(a) * r), ph: rnd() * 10, sp: .5 + rnd() * .5, wl: node(b, 'BWingL'), wr: node(b, 'BWingR') }) }
-  star = clone('Star'); star.scale.setScalar(.6); star.visible = false; scene.add(star);
-  // locked rides become see-through ghosts
-  for (const id of Object.keys(ST)) { const st = ST[id]; st.parts = []; [st.g, ...(st.extra || [])].forEach(root => root.traverse(o => { if (o.isMesh) { const gm = o.material.clone(); gm.transparent = true; gm.opacity = .28; gm.depthWrite = false; st.parts.push({ o, m: o.material, gm }) } })) }
-  buildPlayer();
-}
-function findAll(root, re) { const out = []; if (root) root.traverse(o => { if (re.test(o.name)) out.push(o) }); return out }
-function buildNewRides() {
-  const at = (ang, r) => V(Math.sin(ang * D) * r, 0, Math.cos(ang * D) * r);
-  const add = (id, pos, yaw, signOff, spotOff, spotR, exitOff, big) => {
-    const g = clone('Ride_' + id.slice(2)); g.position.copy(pos); g.rotation.y = yaw; scene.add(g);
-    const L = v => v.clone().applyAxisAngle(V(0, 1, 0), yaw).add(pos);
-    const sg = clone('Sign_' + id); sg.position.copy(L(signOff)).setY(0); scene.add(sg);
-    ST[id] = { g, sg, L, yaw, exit: L(exitOff).setY(0) }; SPOTS.push({ id, p: L(spotOff).setY(0), r: spotR, big }); return ST[id];
-  };
-  const box = (st, lx, lz, hx, hz, top, ride) => { const c = st.L(V(lx, 0, lz)); COLL.push({ t: 'b', x: c.x, z: c.z, hx, hz, yaw: st.yaw, top, ride }) };
-  const cyl = (st, lx, lz, r, top, ride, extra) => { const c = st.L(V(lx, 0, lz)); const o = Object.assign({ t: 'c', x: c.x, z: c.z, r, top, ride }, extra || {}); COLL.push(o); return o };
-  let st = add('a_ferris', at(180, 37), 0, V(4.4, 0, 2.4), V(0, 0, 2.5), 3.6, V(0, 0, 3.4), 7);
-  st.wheel = node(st.g, 'FerrisWheel'); st.cars = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(st.g, 'FerrisCar' + i)); st.seats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(st.g, 'FerrisSeat' + i));
-  box(st, 0, 0, 3.3, 1.6, .27, 'a_ferris'); for (const x of [-2.8, 2.8]) for (const z of [-1.15, 1.15]) cyl(st, x, z, .3, 12, 'a_ferris');
-  st = add('a_flyer', at(125, 36), 0, V(3.2, 0, 3.0), V(0, 0, 2.6), 3.2, V(0, 0, 3.0), 6);
-  st.rot = node(st.g, 'FlyerRot'); st.hang = [0, 1, 2, 3].map(i => node(st.g, 'FlyerHang' + i)); st.seat = node(st.g, 'FlyerSeat0');
-  cyl(st, 0, 0, 1.7, .3, 'a_flyer'); cyl(st, 0, 0, .5, 12, 'a_flyer');
-  const za = 255 * D; st = add('a_zip', at(255, 36.5), za, V(-4.2, 0, -2.6), V(-8.3, 0, -.6), 2.6, V(8.8, 0, 0), 9);
-  st.trolley = node(st.g, 'ZipTrolley'); st.tx0 = st.trolley.position.x;
-  box(st, -7, 0, .8, .8, 12, 'a_zip'); box(st, 7, 0, .8, .8, .88, 'a_zip');
-  const ba = 55 * D; st = add('a_bars', at(55, 36), ba, V(0, 0, -2.6), V(-4.3, 0, 0), 2.6, V(4.4, 0, 0), 5);
-  for (const x of [-3.3, 3.3]) for (const z of [-.55, .55]) cyl(st, x, z, .15, 12, 'a_bars');
-  st = add('a_cups', at(330, 14.5), 0, V(2.8, 0, 4.2), V(0, 0, 0), 3.9, V(0, 0, 4.4), 4.5);
-  st.base = node(st.g, 'CupsBase'); st.cups = [0, 1, 2].map(i => node(st.g, 'Cup' + i)); st.seat = node(st.g, 'CupSeat0');
-  st.coll = cyl(st, 0, 0, 3.45, .37, 'a_cups', { plat: 'cups' }); cyl(st, 0, 0, .9, 12, 'a_cups');
-  st = add('a_spring', at(90, 7.4), 0, V(2.3, 0, .4), V(0, 0, 1.2), 2.4, V(0, 0, 1.9), 2);
-  st.body = node(st.g, 'SpringBody'); st.seat = node(st.g, 'SpringSeat'); st.by = st.body.position.y;
-  cyl(st, 0, 0, .75, 1.5, 'a_spring');
-  // trophy shelf on the plaza
-  const sh = clone('TrophyShelf'); sh.position.set(-7.4, 0, 0); scene.add(sh);
+  const rnd = seeded(7);
+
+  /* ---- hub: schoolhouse, fountain, trophy shelf ---- */
+  school = place('School', LY.school.x, LY.school.z); NODES.qmark = node(school, 'QMark'); NODES.bell = node(school, 'Bell');
+  boxC(LY.school.x, LY.school.z, 2.3, 1.95, 0, 12); SPOTS.push({ id: 'school', p: V(LY.school.x, 0, LY.school.z + 3.1), r: 3.2, label: '📚 Learn & Win!' });
+  const fo = place('Fountain', LY.fountain.x, LY.fountain.z); NODES.fwater = node(fo, 'FountainWater'); cylC(LY.fountain.x, LY.fountain.z, 2.75, .72);
+  const sh = place('TrophyShelf', LY.shelf.x, LY.shelf.z, LY.shelf.yaw);
   SHELF = { g: sh, slots: [...Array(12)].map((_, k) => node(sh, 'Slot' + k)) };
-  COLL.push({ t: 'b', x: -7.4, z: 0, hx: 2.45, hz: .6, yaw: 0, top: 12 });
-  SPOTS.push({ id: 'shelf', p: V(-7.4, 0, 1.6), r: 2.6, label: '🏆 Trophy Shelf' });
-  updShelf();
+  boxC(LY.shelf.x, LY.shelf.z, 2.45, .6, (LY.shelf.yaw || 0) * D, 12); SPOTS.push({ id: 'shelf', p: local(sh.position, sh.rotation.y)(0, 1.7), r: 2.6, label: '🏆 Trophy Shelf' });
+  /* ---- food court ---- */
+  for (const kind of ['food', 'drink']) {
+    const s = LY.stands[kind], g = place(s.model, s.x, s.z, s.yaw), L = local(g.position, g.rotation.y);
+    boxC(s.x, s.z, 1.95, 1.3, g.rotation.y, 12); SPOTS.push({ id: kind, p: L(0, 2.6), r: 2.6, label: kind === 'food' ? '🍕 Snack Shack — free snacks!' : '🥤 Juice Bar — free drinks!' });
+  }
+  /* ---- gate, booths, map board, zone arches ---- */
+  FADERS.length = 0;
+  for (const a of LY.arches) { const g = place(a.model, a.x, a.z, a.yaw); if (a.model !== 'Arch_gate') { g.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true } }); FADERS.push({ g, x: a.x, z: a.z, r: a.half + 1, o: 1, txt: g.children.filter(m => /^Title/.test(m.name)) }) } const L = local(g.position, g.rotation.y); for (const sx of [-a.half, a.half]) { const c = L(sx, 0); cylC(c.x, c.z, .5, 12) } }
+  for (const b of LY.booths) { place('TicketBooth', b.x, b.z); boxC(b.x, b.z, 1.15, 1.05, 0, 12) }
+  { const m = LY.mapboard, g = place('MapBoard', m.x, m.z, m.yaw); SPOTS.push({ id: 'map', p: V(m.x, 0, m.z + 1.6), r: 2.4, label: '🗺️ Park Map' }); cylC(m.x - 1.3, m.z, .2, 12); cylC(m.x + 1.3, m.z, .2, 12) }
+  /* ---- rides ---- */
+  for (const id of Object.keys(LY.rides)) setupRide(id, LY.rides[id]);
+  { // roller coaster: track + cart built in Blender along the same path (data/coaster.json)
+    const pts = DATA.coaster.points.map(p => V(p[0], p[1], p[2])); const curve = new THREE.CatmullRomCurve3(pts, true);
+    const track = clone('Coaster'); scene.add(track); const cart = clone('CoasterCart'); scene.add(cart);
+    const st0 = pts[0].clone(), inward = V(-st0.x, 0, -st0.z).normalize();
+    CO = { curve, cart, len: curve.getLength() };
+    ST.a_coaster = { g: track, extra: [cart], sg: clone('Sign_a_coaster'), exit: st0.clone().setY(0).add(inward.clone().multiplyScalar(3.2)) };
+    ST.a_coaster.sg.position.copy(st0).setY(0).add(inward.clone().multiplyScalar(2.8)).add(V(0, 0, 2.2)); scene.add(ST.a_coaster.sg);
+    SPOTS.push({ id: 'a_coaster', p: st0.clone().setY(0).add(inward.clone().multiplyScalar(1.4)), r: 3.6 });
+    placeCart(0);
+  }
+  /* ---- park furniture, every piece where people would use it ---- */
+  const benches = LY.benches.map(b => [b[0], b[1], b[2] * D]);
+  scatter('Bench', benches); benches.forEach(b => boxC(b[0], b[1], 1.15, .5, b[2], .62));
+  scatter('TrashCan', LY.trash); LY.trash.forEach(t => cylC(t[0], t[1], .42, 1.05));
+  const pic = LY.picnic.map(p => [p[0], p[1], rnd() * PI]); scatter('PicnicTable', pic); pic.forEach(p => cylC(p[0], p[1], 1.05, .8));
+  const beds = LY.beds.map(b => [b[0], b[1], b[2] * D]); scatter('FlowerBed', beds); beds.forEach(b => boxC(b[0], b[1], 1.55, .65, b[2], .45));
+  // lamp posts line every path and plaza edge
+  const lamps = [], nearSomething = (x, z) => LY.arches.some(a => Math.hypot(a.x - x, a.z - z) < 4) || LY.benches.some(b => Math.hypot(b[0] - x, b[1] - z) < 2) || LY.trash.some(t => Math.hypot(t[0] - x, t[1] - z) < 1.5) || LY.beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 2.2) || SPOTS.some(s => Math.hypot(s.p.x - x, s.p.z - z) < 2.5);
+  for (const p of LY.paths) {
+    if (p.w < 5) continue; let side = 1;
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = V(p.pts[i][0], 0, p.pts[i][1]), b = V(p.pts[i + 1][0], 0, p.pts[i + 1][1]), d = b.clone().sub(a), len = d.length(); d.normalize(); const n = V(-d.z, 0, d.x);
+      for (let s = 5; s < len - 3; s += 10) { for (const sd of [1, -1]) { const q = a.clone().addScaledVector(d, s).addScaledVector(n, sd * (p.w / 2 + .9)); if (!nearSomething(q.x, q.z)) lamps.push([q.x, q.z]) } side = -side }
+    }
+  }
+  for (const pl of LY.plazas) { const n = Math.max(4, Math.round(pl.r * .55)); for (let k = 0; k < n; k++) { const a = (k + .5) / n * PI * 2, x = pl.x + Math.sin(a) * (pl.r - .7), z = pl.z + Math.cos(a) * (pl.r - .7); if (LY.paths.some(p => p.pts.some(q => Math.hypot(q[0] - x, q[1] - z) < p.w / 2 + 2.5)) || nearSomething(x, z)) continue; const blocked = Object.values(LY.rides).some(r => Math.hypot(r.x - x, r.z - z) < 6.5); if (!blocked) lamps.push([x, z]) } }
+  for (let k = 0; k < 4; k++) { const a = (k + .5) / 4 * PI * 2; lamps.push([LY.pond.x + Math.sin(a) * (LY.pond.rx + 3), LY.pond.z + Math.cos(a) * (LY.pond.rz + 3)]) }
+  scatter('Lamp', lamps); lamps.forEach(l => cylC(l[0], l[1], .25, 12));
+  // trees: groves between the lands, a belt just inside the fence, and woods outside the park
+  const tree = ['Tree_round', 'Tree_round2', 'Tree_blossom', 'Tree_lemon', 'Tree_lilac', 'Tree_pine'], trees = {}; tree.forEach(t => trees[t] = []);
+  const addTree = (x, z, s, solid) => { trees[tree[Math.floor(rnd() * tree.length)]].push([x, z, rnd() * 6.28, s]); if (solid) cylC(x, z, .5 * s, 12) };
+  for (const g of LY.groves) for (let i = 0; i < g.n; i++) { const a = i / g.n * PI * 2 + rnd(), r = g.r * (.25 + .75 * Math.sqrt(rnd())); addTree(g.x + Math.sin(a) * r, g.z + Math.cos(a) * r, .85 + rnd() * .4, true) }
+  for (let a = 0; a < 360; a += 5.5) { if (a < 12 || a > 348) continue; const r = LY.radius - 4.5 - rnd() * 2, x = Math.sin(a * D) * r, z = Math.cos(a * D) * r; if (!COLL.some(c => c.t !== 'e' && Math.hypot(c.x - x, c.z - z) < (c.r || 2) + 2)) addTree(x, z, .9 + rnd() * .3, true) }
+  for (let i = 0; i < 110; i++) { const a = rnd() * PI * 2, r = LY.radius + 7 + rnd() * 70; addTree(Math.sin(a) * r, Math.cos(a) * r, .9 + rnd() * .8, false) }
+  for (const t of tree) scatter(t, trees[t]);
+  // hedge around the playground, open at the entrance arch
+  { const pad = LY.pads[0], hed = []; for (let a = 0; a < 360; a += 360 / 64) { const x = pad.x + Math.sin(a * D) * (pad.r + 1.4), z = pad.z + Math.cos(a * D) * (pad.r + 1.4); if (Math.abs(((a - 90 + 540) % 360) - 180) < 14) continue; hed.push([x, z, rnd() * 6, .8]); cylC(x, z, .7, 1.1) } scatter('Bush', hed) }
+  // duck pond: water you can't walk into, rocks, wildflowers, lily pads and swimming ducks
+  { const pd = LY.pond; COLL.push({ t: 'e', x: pd.x, z: pd.z, rx: pd.rx + .4, rz: pd.rz + .4, top: 12 });
+    const rocks = [], fl = { Flower_pink: [], Flower_yellow: [], Flower_white: [], Flower_purple: [] }, pads = [];
+    for (let k = 0; k < 14; k++) { const a = k / 14 * PI * 2 + .2; rocks.push([pd.x + Math.cos(a) * (pd.rx + 1.3), pd.z + Math.sin(a) * (pd.rz + 1.3), rnd() * 6, .5 + rnd() * .4]) }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2 + .5; for (let j = 0; j < 5; j++) { const r = 2.3 + rnd() * 1.6; fl[Object.keys(fl)[(k + j) % 4]].push([pd.x + Math.cos(a) * (pd.rx + r) + rnd() - .5, pd.z + Math.sin(a) * (pd.rz + r) + rnd() - .5, rnd() * 6, 1.3]) } }
+    for (let k = 0; k < 8; k++) { const a = rnd() * PI * 2, r = .35 + rnd() * .5; pads.push([pd.x + Math.cos(a) * pd.rx * r, pd.z + Math.sin(a) * pd.rz * r, rnd() * 6, .8 + rnd() * .5]) }
+    scatter('Rock', rocks); scatter('LilyPad', pads.map(p => [p[0], p[1], p[2], p[3]]), { noShadow: true }); for (const k in fl) scatter(k, fl[k], { noShadow: true });
+    for (let i = 0; i < 4; i++) { const d = clone('Duck'); d.scale.setScalar(i ? .55 : .8); scene.add(d); DECOR.ducks.push({ n: d, a: i * 1.7, sp: .12 + i * .03, r: .5 + (i % 2) * .15 }) } }
+  // wildflowers under the grove trees
+  { const fl = { Flower_pink: [], Flower_yellow: [], Flower_white: [], Flower_purple: [] }, ks = Object.keys(fl);
+    for (const g of LY.groves) for (let i = 0; i < g.n * 3; i++) { const a = rnd() * PI * 2, r = (g.r + 2) * Math.sqrt(rnd()); fl[ks[i % 4]].push([g.x + Math.sin(a) * r, g.z + Math.cos(a) * r, rnd() * 6, 1.2]) }
+    for (const k of ks) scatter(k, fl[k], { noShadow: true }) }
+  for (let i = 0; i < 16; i++) { const c = clone('Cloud'); c.position.set(rnd() * 300 - 150, 26 + rnd() * 14, -120 + rnd() * 200); c.scale.setScalar(1 + rnd() * .9); c.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(c); DECOR.clouds.push(c) }
+  const bfSpots = [[-42, 46, 7], [-42, 46, 7], [-42, 46, 7], [42, 46, 14], [42, 46, 14], [-48, 0, 12], [0, 0, 10], [-32, -32, 8]];
+  for (const [x, z, r] of bfSpots) { const b = clone('Butterfly'); b.scale.setScalar(1.6); scene.add(b); DECOR.bflies.push({ n: b, c: V(x + (rnd() - .5) * r, 0, z + (rnd() - .5) * r), ph: rnd() * 10, sp: .5 + rnd() * .5, wl: node(b, 'BWingL'), wr: node(b, 'BWingR') }) }
+  star = clone('Star'); star.scale.setScalar(.6); star.visible = false; scene.add(star);
+  // locked rides become see-through ghosts until they are won
+  for (const id of Object.keys(ST)) { const st = ST[id]; st.parts = []; [st.g, ...(st.extra || [])].forEach(root => root.traverse(o => { if (o.isMesh) { const gm = o.material.clone(); gm.transparent = true; gm.opacity = .28; gm.depthWrite = false; st.parts.push({ o, m: o.material, gm }) } })) }
+  buildPlayer(); player.position.set(LY.spawn[0], 0, LY.spawn[1]); updShelf();
+}
+
+/* Rides are placed from data/layout.json; each knows its own moving parts and solid bits (in ride-local coordinates). */
+function setupRide(id, R) {
+  const pos = V(R.x, 0, R.z), yaw = (R.yaw || 0) * D, g = clone('Ride_' + id.slice(2)); g.position.copy(pos); g.rotation.y = yaw; scene.add(g);
+  const L = local(pos, yaw), sg = clone('Sign_' + id); sg.position.copy(L(R.sign[0], R.sign[1])); scene.add(sg);
+  const st = ST[id] = { g, sg, L, yaw, pos, exit: L(R.exit[0], R.exit[1]) };
+  SPOTS.push({ id, p: L(R.spot[0], R.spot[1]), r: R.spotR, big: 6 });
+  const cyl = (lx, lz, r, top, extra) => { const c = L(lx, lz); return cylC(c.x, c.z, r, top, Object.assign({ ride: id }, extra || {})) };
+  const box = (lx, lz, hx, hz, top) => { const c = L(lx, lz); return boxC(c.x, c.z, hx, hz, yaw, top, { ride: id }) };
+  switch (id) {
+    case 'a_tramp': st.mat = node(g, 'TrampMat'); st.coll = cyl(0, 0, 2.1, .9, { bounce: true }); break;
+    case 'a_swing': st.sw = [0, 1].map(i => ({ p: node(g, 'SwingPivot' + i), seat: node(g, 'SwingSeat' + i) })); for (const sx of [-2.4, 2.4]) for (const sz of [-1.4, 1.4]) cyl(sx, sz, .25, 12); break;
+    case 'a_merry': st.rot = node(g, 'MerryRot'); st.seat = node(g, 'MerrySeat'); st.coll = cyl(0, 0, 2.45, .57, { plat: 'merry' }); break;
+    case 'a_seesaw': st.piv = node(g, 'SeesawPivot'); st.seat = node(g, 'SeesawSeat'); st.duck = node(g, 'Duck'); cyl(0, 0, .7, 1.05); break;
+    case 'a_slide': box(0, -2.15, 1.0, 1.0, 3.62); break;
+    case 'a_ferris': st.wheel = node(g, 'FerrisWheel'); st.cars = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(g, 'FerrisCar' + i)); st.seats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(g, 'FerrisSeat' + i)); box(0, 0, 3.3, 1.6, .27); for (const x of [-2.8, 2.8]) for (const z of [-1.15, 1.15]) cyl(x, z, .3, 12); break;
+    case 'a_flyer': st.rot = node(g, 'FlyerRot'); st.hang = [0, 1, 2, 3].map(i => node(g, 'FlyerHang' + i)); st.seat = node(g, 'FlyerSeat0'); cyl(0, 0, 1.7, .3); cyl(0, 0, .5, 12); break;
+    case 'a_zip': st.trolley = node(g, 'ZipTrolley'); st.tx0 = st.trolley.position.x; box(-7, 0, .8, .8, 12); box(7, 0, .8, .8, .88); break;
+    case 'a_bars': for (const x of [-3.3, 3.3]) for (const z of [-.55, .55]) cyl(x, z, .15, 12); break;
+    case 'a_cups': st.base = node(g, 'CupsBase'); st.cups = [0, 1, 2].map(i => node(g, 'Cup' + i)); st.seat = node(g, 'CupSeat0'); st.coll = cyl(0, 0, 3.45, .37, { plat: 'cups' }); cyl(0, 0, .9, 12); break;
+    case 'a_spring': st.body = node(g, 'SpringBody'); st.seat = node(g, 'SpringSeat'); st.by = st.body.position.y; cyl(0, 0, .75, 1.5); break;
+  }
 }
 function placeCart(u) { const q = CO.curve.getPointAt(u), tg = CO.curve.getTangentAt(u); CO.cart.position.set(q.x, q.y + .32, q.z); CO.cart.lookAt(q.x + tg.x, q.y + .32 + tg.y, q.z + tg.z) }
-function ghost(st, b) { st.parts.forEach(p => { p.o.material = b ? p.gm : p.m; p.o.castShadow = !b }); st.sg.visible = b; if (st.coll) st.coll.off = b }
-function refreshLocks() { if (!GL) return; Object.keys(ST).forEach(id => ghost(ST[id], !owns(id))); COLL.forEach(c => { if (c.ride && c !== ST.a_tramp.coll && c !== ST.a_merry.coll) c.off = !owns(c.ride) }) }
+function ghost(st, b) { st.parts.forEach(p => { p.o.material = b ? p.gm : p.m; p.o.castShadow = !b }); st.sg.visible = b }
+function refreshLocks() { if (!GL) return; Object.keys(ST).forEach(id => ghost(ST[id], !owns(id))); COLL.forEach(c => { if (c.ride) c.off = !owns(c.ride) }) }
 function markNew(id) { if (!GL) return; starFor = id; const s = SPOTS.find(x => x.id === id); star.position.set(s.p.x, 6, s.p.z); star.visible = true }
 function ringBell() { AN.bell = 2 }
 
 /* ---------- player ---------- */
 function buildPlayer() {
   const p = clone('Player'); player.add(p); scene.add(player); player.position.set(0, 0, 7);
-  for (const n of ['Rig', 'BodyRoot', 'Torso', 'Head', 'ArmL', 'ArmR', 'LegL', 'LegR', 'EyeL', 'EyeR', 'Mouth', 'MouthO', 'Tuft', 'HatAnchor', 'FaceAnchor', 'BackAnchor']) NODES[n] = node(p, n);
+  for (const n of ['Rig', 'BodyRoot', 'Torso', 'Head', 'ArmL', 'ArmR', 'LegL', 'LegR', 'EyeL', 'EyeR', 'Mouth', 'MouthO', 'Tuft', 'HatAnchor', 'FaceAnchor', 'BackAnchor', 'HoldR']) NODES[n] = node(p, n);
   NODES.MouthO.visible = false; NODES.hatBase = NODES.HatAnchor.position.y;
   player.traverse(o => { if (o.isMesh) o.castShadow = true });
   applyCos();
@@ -481,14 +573,15 @@ function physStep(dt) {
   for (const c of COLL) {
     if (c.off || P.y >= c.top - .05 || prevY >= c.top - .05) continue;
     if (c.top - P.y < .38 && PH.ground) continue; // small step: handled by ground snap below
+    if (c.t === 'e') { const dx = P.x - c.x, dz = P.z - c.z, ex = c.rx + PR, ez = c.rz + PR, kk = dx * dx / (ex * ex) + dz * dz / (ez * ez); if (kk < 1) { const sc = 1 / Math.sqrt(Math.max(kk, 1e-6)); P.x = c.x + dx * sc; P.z = c.z + dz * sc; v.x *= .5; v.z *= .5 } continue }
     if (c.t === 'c') { const dx = P.x - c.x, dz = P.z - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { P.x = c.x + dx / d * m; P.z = c.z + dz / d * m; const n = V(dx / d, 0, dz / d), vn = v.x * n.x + v.z * n.z; if (vn < 0) { v.x -= vn * n.x; v.z -= vn * n.z } } }
     else { const cs = Math.cos(-c.yaw), sn = Math.sin(-c.yaw), lx = (P.x - c.x) * cs - (P.z - c.z) * sn, lz = (P.x - c.x) * sn + (P.z - c.z) * cs; const ex = c.hx + PR, ez = c.hz + PR; if (Math.abs(lx) < ex && Math.abs(lz) < ez) { let nx = 0, nz = 0, px = ex - Math.abs(lx), pz = ez - Math.abs(lz); let ox = lx, oz = lz; if (px < pz) { ox = Math.sign(lx || 1) * ex; nx = Math.sign(lx || 1) } else { oz = Math.sign(lz || 1) * ez; nz = Math.sign(lz || 1) } const c2 = Math.cos(c.yaw), s2 = Math.sin(c.yaw); P.x = c.x + ox * c2 - oz * s2; P.z = c.z + ox * s2 + oz * c2; const wx = nx * c2 - nz * s2, wz = nx * s2 + nz * c2, vn = v.x * wx + v.z * wz; if (vn < 0) { v.x -= vn * wx; v.z -= vn * wz } } }
   }
-  const rr = Math.hypot(P.x, P.z); if (rr > 42.6) { P.x *= 42.6 / rr; P.z *= 42.6 / rr }
+  const RB = DATA.layout.radius - 1.4, rr = Math.hypot(P.x, P.z); if (rr > RB) { P.x *= RB / rr; P.z *= RB / rr }
   // ground: the highest surface under our feet that we came down onto (or can step up to)
   let gh = 0, surf = null;
   for (const c of COLL) {
-    if (c.off || c.top > 8) continue; let inside;
+    if (c.off || c.top > 8 || c.t === 'e') continue; let inside;
     if (c.t === 'c') inside = Math.hypot(P.x - c.x, P.z - c.z) < c.r + PR * .3;
     else { const cs = Math.cos(-c.yaw), sn = Math.sin(-c.yaw), lx = (P.x - c.x) * cs - (P.z - c.z) * sn, lz = (P.x - c.x) * sn + (P.z - c.z) * cs; inside = Math.abs(lx) < c.hx + PR * .3 && Math.abs(lz) < c.hz + PR * .3 }
     if (inside && c.top > gh && (prevY >= c.top - .38)) { gh = c.top; surf = c }
@@ -513,15 +606,15 @@ function physStep(dt) {
 
 /* ================= particles ================= */
 const PUFFS = [];
-function dust(p, n, spread) {
+function dust(p, n, spread, color, size) {
   if (!GL) return;
   for (let i = 0; i < n; i++) {
     let d = PUFFS.find(x => x.life <= 0);
     if (!d) { if (PUFFS.length > 60) return; const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.22, 0), new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: grad, transparent: true })); scene.add(m); d = { m, life: 0, v: V() }; PUFFS.push(d) }
-    const a = Math.random() * PI * 2; d.m.position.set(p.x + Math.cos(a) * spread * .5, p.y + .15, p.z + Math.sin(a) * spread * .5); d.v.set(Math.cos(a) * (1 + Math.random() * 2) * spread, .6 + Math.random(), Math.sin(a) * (1 + Math.random() * 2) * spread); d.life = .55 + Math.random() * .3; d.max = d.life; d.m.visible = true;
+    d.m.material.color.set(color || '#ffffff'); d.sz = size || 1; const a = Math.random() * PI * 2; d.m.position.set(p.x + Math.cos(a) * spread * .5, p.y + .15, p.z + Math.sin(a) * spread * .5); d.v.set(Math.cos(a) * (1 + Math.random() * 2) * spread, .6 + Math.random(), Math.sin(a) * (1 + Math.random() * 2) * spread); d.life = .55 + Math.random() * .3; d.max = d.life; d.m.visible = true;
   }
 }
-function updPuffs(dt) { for (const d of PUFFS) { if (d.life <= 0) continue; d.life -= dt; const k = 1 - d.life / d.max; d.m.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 3); d.m.scale.setScalar(.6 + k * 1.6); d.m.material.opacity = Math.max(0, .85 * (1 - k)); if (d.life <= 0) d.m.visible = false } }
+function updPuffs(dt) { for (const d of PUFFS) { if (d.life <= 0) continue; d.life -= dt; const k = 1 - d.life / d.max; d.m.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 3); d.m.scale.setScalar((.6 + k * 1.6) * (d.sz || 1)); d.m.material.opacity = Math.max(0, .85 * (1 - k)); if (d.life <= 0) d.m.visible = false } }
 
 /* ================= animation ================= */
 const AN = { cupsW: 0, t: 0, blink: 0, blinkT: 2, idle: 0, phase: 0, sq: 1, sqV: 0, flip: 0, cheer: 0, bell: 0, hat: 0, hatV: 0, prevVy: 0, bank: 0, yawPrev: 0, merryW: 0, trampHit: 0, stepSide: 0, cur: {} };
@@ -550,6 +643,7 @@ function animate(dt, pose) {
     if (amt < .05) { aLz = -.1 - Math.sin(t * 1.8) * .04; aRz = .1 + Math.sin(t * 1.8) * .04; if (AN.idle > 3) headY = Math.sin(t * .6) * .35; if (AN.idle > 7 && (AN.idle % 7) < 2.2) { aRz = 2.7; aRx = Math.sin(t * 12) * .35; headX = -.08 } }
   }
   if (AN.cheer > 0) { AN.cheer -= dt; aLz = -2.6 + Math.sin(t * 12) * .3; aRz = 2.6 + Math.sin(t * 12) * .3; mouthO = true; bob = Math.abs(Math.sin(t * 8)) * .45; lL = Math.sin(t * 8) * .4; lR = -lL; if (AN.cheer <= 0) AN.cheer = 0 }
+  if (HOLD && !ride) { const b = HOLD.bite > 0 ? Math.sin(Math.min(1, (.6 - HOLD.bite) / .6) * PI) : 0; aRx = lerp(-.75, -2.4, b); aRz = lerp(.12, .6, b); if (b > .5) mouthO = true }
   N.LegL.rotation.x = sm('lL', lL, k); N.LegR.rotation.x = sm('lR', lR, k);
   N.ArmL.rotation.x = sm('aLx', aLx, k); N.ArmR.rotation.x = sm('aRx', aRx, k); N.ArmL.rotation.z = sm('aLz', aLz, k); N.ArmR.rotation.z = sm('aRz', aRz, k);
   N.Head.rotation.y = sm('hy', headY, k * .5); N.Head.rotation.x = sm('hx', headX, k);
@@ -581,8 +675,10 @@ function animate(dt, pose) {
 }
 
 /* ================= rides ================= */
-let ride = null, near = null, lastNear = null;
-function doAction() { if (ride || isOpen() || !near || !PH.ground) return; if (near.id === 'school') { openLearn(); return } if (near.id === 'shelf') { openTrophies(); return } if (!owns(near.id)) { toast(`Win a quiz to unlock the ${ITEM[near.id].name}!`); openLearn(); return } startRide(near.id) }
+let ride = null, near = null, lastNear = null; const FADERS = [];
+// fade big arches when they sit between the camera and the player, so kids never lose sight of themselves
+function updFaders(dt) { const P = player.position, C = camera.position; for (const f of FADERS) { const dx = C.x - P.x, dz = C.z - P.z, L2 = dx * dx + dz * dz || 1; const tt = Math.max(0, Math.min(1, ((f.x - P.x) * dx + (f.z - P.z) * dz) / L2)), d = Math.hypot(P.x + dx * tt - f.x, P.z + dz * tt - f.z); const want = tt > .05 && tt < .98 && d < f.r ? .28 : 1; if (Math.abs(f.o - want) > .01) { f.o += (want - f.o) * (1 - Math.exp(-dt * 8)); f.g.traverse(m => { if (m.isMesh) { m.material.opacity = f.o; m.material.depthWrite = f.o > .9 } }); for (const m of f.txt) m.visible = f.o > .6 } } }
+function doAction() { if (ride || isOpen() || !near || !PH.ground) return; if (near.id === 'school') { openLearn(); return } if (near.id === 'shelf') { openTrophies(); return } if (near.id === 'food' || near.id === 'drink') { openStand(near.id); return } if (near.id === 'map') { openMap(); return } if (!owns(near.id)) { toast(`Win a quiz to unlock the ${ITEM[near.id].name}!`); openLearn(); return } startRide(near.id) }
 function startRide(id) { sfx('click'); ride = { id, t: 0, k: -1, u: 0 }; if (id === 'a_coaster') sfx('whoosh', .6); if (starFor === id) { star.visible = false; starFor = null } $('#act').classList.add('hidden'); PH.vel.set(0, 0, 0) }
 function endRide() { const st = ST[ride.id]; player.rotation.set(0, 0, 0); player.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)); NODES.Rig.rotation.set(0, 0, 0); player.position.copy(st.exit); if (ride.id === 'a_swing') st.sw[0].p.rotation.x = 0; if (ride.id === 'a_seesaw') st.piv.rotation.z = 0; if (ride.id === 'a_tramp') st.mat.position.y = .84; if (ride.id === 'a_spring') { st.body.rotation.set(0, 0, 0); st.body.position.y = st.by } ride = null; lastNear = null; PH.ground = true; PH.vel.set(0, 0, 0); AN.sqV -= 3 }
 const SLIDE = [[0, V(0, 0, -4.5), 'climb'], [1.6, V(0, 3.62, -3.35), 'climb'], [2.0, V(0, 3.62, -2.0), 'walk'], [2.15, V(0, 2.62, -1.1), 'sit'], [3.0, V(0, .08, 3.4), 'sit'], [3.3, V(0, -.42, 4.45), 'sit'], [3.6, V(0, 0, 5.6), 'walk']];
@@ -591,16 +687,16 @@ function updRide(dt) {
   const r = ride, st = ST[r.id], t = (r.t += dt), P = player.position; let done = false, pose = 'sit';
   const env = Math.min(1, t / 1.6) * Math.min(1, Math.max(0, (7 - t) / 1.6));
   switch (r.id) {
-    case 'a_tramp': { const per = .95, k = Math.floor(t / per), ph = (t % per) / per, peak = 2.8 + Math.min(k, 3) * .8; P.set(st.g.position.x, .86 + 4 * ph * (1 - ph) * peak, st.g.position.z); NODES.Rig.rotation.x = (k % 3 === 2) ? ph * PI * 2 : 0; if (k !== r.k) { r.k = k; SYN.boing(); AN.sqV -= 4 } st.mat.position.y = .84 - (ph < .12 ? (.12 - ph) * 2.5 : ph > .88 ? (ph - .88) * 2.5 : 0); P.y -= (.84 - st.mat.position.y); pose = 'bounce'; player.rotation.y = 0; done = t > per * 7; break }
-    case 'a_swing': { const s = st.sw[0]; s.p.rotation.x = Math.sin(t * 2.4) * .95 * env; s.seat.getWorldPosition(P); P.y -= .82; player.rotation.set(s.p.rotation.x, 0, 0); done = t > 7; break }
-    case 'a_merry': { const spd = t < 1.5 ? t * 2 : t > 6 ? Math.max(0, (7.5 - t)) * 2 : 3; st.rot.rotation.y += spd * dt; st.seat.getWorldPosition(P); P.y -= .9; player.rotation.set(0, st.rot.rotation.y + PI / 2, 0); pose = 'wee'; done = t > 7.5; break }
-    case 'a_seesaw': { st.piv.rotation.z = Math.sin(t * 2.6) * .3 * env; st.seat.getWorldPosition(P); P.y -= .82; player.rotation.set(0, -PI / 2, 0); const k = Math.floor(t * 2.6 / PI); if (k !== r.k) { r.k = k; if (k % 2) SYN.quack() } done = t > 7; break }
-    case 'a_slide': { let i = 0; while (i < SLIDE.length - 2 && t > SLIDE[i + 1][0]) i++; const a = SLIDE[i], b = SLIDE[i + 1]; let f = Math.min(1, (t - a[0]) / (b[0] - a[0])); if (i === 3) f = f * f; P.copy(a[1]).lerp(b[1], f).add(st.g.position); pose = a[2] === 'walk' ? 'stand' : a[2]; NODES.Rig.rotation.set(i === 3 || i === 4 ? .5 : 0, 0, 0); player.rotation.y = 0; if (i === 3 && !r.wh) { r.wh = 1; sfx('whoosh', .5) } done = t >= SLIDE[SLIDE.length - 1][0]; break }
+    case 'a_tramp': { const per = .95, k = Math.floor(t / per), ph = (t % per) / per, peak = 2.8 + Math.min(k, 3) * .8; P.set(st.pos.x, .86 + 4 * ph * (1 - ph) * peak, st.pos.z); NODES.Rig.rotation.x = (k % 3 === 2) ? ph * PI * 2 : 0; if (k !== r.k) { r.k = k; SYN.boing(); AN.sqV -= 4 } st.mat.position.y = .84 - (ph < .12 ? (.12 - ph) * 2.5 : ph > .88 ? (ph - .88) * 2.5 : 0); P.y -= (.84 - st.mat.position.y); pose = 'bounce'; player.rotation.y = 0; done = t > per * 7; break }
+    case 'a_swing': { const s = st.sw[0]; s.p.rotation.x = Math.sin(t * 2.4) * .95 * env; s.seat.getWorldPosition(P); P.y -= .82; s.seat.getWorldQuaternion(player.quaternion); done = t > 7; break }
+    case 'a_merry': { const spd = t < 1.5 ? t * 2 : t > 6 ? Math.max(0, (7.5 - t)) * 2 : 3; st.rot.rotation.y += spd * dt; st.seat.getWorldPosition(P); P.y -= .9; player.rotation.set(0, st.rot.rotation.y + PI / 2 + st.yaw, 0); pose = 'wee'; done = t > 7.5; break }
+    case 'a_seesaw': { st.piv.rotation.z = Math.sin(t * 2.6) * .3 * env; st.seat.getWorldPosition(P); P.y -= .82; player.rotation.set(0, st.yaw - PI / 2, 0); const k = Math.floor(t * 2.6 / PI); if (k !== r.k) { r.k = k; if (k % 2) SYN.quack() } done = t > 7; break }
+    case 'a_slide': { let i = 0; while (i < SLIDE.length - 2 && t > SLIDE[i + 1][0]) i++; const a = SLIDE[i], b = SLIDE[i + 1]; let f = Math.min(1, (t - a[0]) / (b[0] - a[0])); if (i === 3) f = f * f; P.copy(st.L(a[1].clone().lerp(b[1], f))); pose = a[2] === 'walk' ? 'stand' : a[2]; NODES.Rig.rotation.set(i === 3 || i === 4 ? .5 : 0, 0, 0); player.rotation.set(0, st.yaw, 0); if (i === 3 && !r.wh) { r.wh = 1; sfx('whoosh', .5) } done = t >= SLIDE[SLIDE.length - 1][0]; break }
     case 'a_ferris': {
       if (r.car == null) { let by = 1e9; st.cars.forEach((c, i) => { c.getWorldPosition(tmpV); if (tmpV.y < by) { by = tmpV.y; r.car = i } }); r.w0 = st.wheel.rotation.z }
       const dur = 16, f = clamp(t / dur, 0, 1), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
       st.wheel.rotation.z = r.w0 - PI * 2 * e; st.cars.forEach(c => c.rotation.z = -st.wheel.rotation.z);
-      st.seats[r.car].getWorldPosition(P); P.y -= .82; player.rotation.set(0, 0, 0); done = t > dur + .3; break }
+      st.seats[r.car].getWorldPosition(P); P.y -= .82; player.rotation.set(0, st.yaw, 0); done = t > dur + .3; break }
     case 'a_flyer': {
       const spd = t < 2.5 ? t / 2.5 * 2.2 : t > 9 ? Math.max(0, (11.5 - t) / 2.5) * 2.2 : 2.2; st.rot.rotation.y += spd * dt; st.hang.forEach(h => h.rotation.z = spd * .42);
       st.seat.getWorldPosition(P); st.seat.getWorldQuaternion(player.quaternion); player.rotateY(PI); P.y -= 1.05; pose = 'fly';
@@ -651,6 +747,7 @@ function frame(now) {
     if (PH.ground) for (const s of SPOTS) { const d = Math.hypot(P.x - s.p.x, P.z - s.p.z); if (d < s.r && d < bd) { bd = d; near = s } }
     if (near !== lastNear) { lastNear = near; const b = $('#act'); if (!near) b.classList.add('hidden'); else { b.classList.remove('hidden'); const it = ITEM[near.id]; if (near.label) { b.classList.remove('lock'); b.textContent = near.label } else if (owns(near.id)) { b.classList.remove('lock'); b.textContent = '▶ ' + it.verb } else { b.classList.add('lock'); b.textContent = '🔒 ' + it.name + ' — win a quiz!' } } }
   } else pose = updRide(dt);
+  updSnack(dt); updFaders(dt);
   animate(dt, pose);
   updPuffs(dt);
   // world life
@@ -667,13 +764,15 @@ function frame(now) {
   if (SHELF) SHELF.slots.forEach((s, k) => { if (s.userData.tro) s.userData.tro.rotation.y = Math.sin(t * .8 + k) * .5 });
   AN.merryW = (!(ride && ride.id === 'a_merry') && owns('a_merry')) ? .3 : 0; if (ST.a_merry) ST.a_merry.rot.rotation.y += AN.merryW * dt;
   if (AN.trampHit > 0) { AN.trampHit -= dt * 4; ST.a_tramp.mat.position.y = .84 - Math.max(0, AN.trampHit) * .25 }
-  DECOR.clouds.forEach((c, i) => { c.position.x += dt * (.6 + i * .05); if (c.position.x > 80) c.position.x = -80 });
-  DECOR.trees.forEach(tr => { tr.n.rotation.z = Math.sin(t * 1.1 + tr.ph) * .025; tr.n.rotation.x = Math.cos(t * .9 + tr.ph) * .02 });
+  DECOR.clouds.forEach((c, i) => { c.position.x += dt * (.6 + i * .05); if (c.position.x > 170) c.position.x = -170 });
+  { const pd = DATA.layout.pond; DECOR.ducks.forEach(d => { d.a += dt * d.sp; const x = pd.x + Math.cos(d.a) * pd.rx * d.r, z = pd.z + Math.sin(d.a) * pd.rz * d.r; d.n.position.set(x, .12 + Math.sin(t * 3 + d.a * 9) * .03, z); d.n.rotation.y = Math.atan2(-(Math.cos(d.a) * pd.rz), -Math.sin(d.a) * pd.rx) }) }
+  if (NODES.fwater) { NODES.fwater.scale.set(1, 1 + Math.sin(t * 7) * .05, 1); NODES.fwater.rotation.y += dt * .4 }
   DECOR.bflies.forEach(b => { const a = t * b.sp + b.ph; b.n.position.set(b.c.x + Math.sin(a) * 3 + Math.sin(a * 2.3) * 1, 1.2 + Math.sin(a * 3.1) * .5 + .6, b.c.z + Math.cos(a * .8) * 3); b.n.rotation.y = Math.atan2(Math.cos(a), -Math.sin(a * .8) * .8); const f = Math.sin(t * 24 + b.ph) * 1.1; if (b.wl) b.wl.rotation.y = f; if (b.wr) b.wr.rotation.y = -f });
   if (NODES.qmark) { NODES.qmark.rotation.y += dt * 1.4; NODES.qmark.position.y = 8 + Math.sin(t * 2) * .3 }
   if (NODES.bell) { if (AN.bell > 0) { AN.bell -= dt; NODES.bell.rotation.x = Math.sin(AN.bell * 18) * .5 * Math.min(1, AN.bell) } else NODES.bell.rotation.x = 0 }
   if (star.visible) { star.rotation.y += dt * 3; star.position.y = 6 + Math.sin(t * 3) * .4 }
   // camera: smooth follow with a little look-ahead; softer vertical follow while jumping
+  { const pp = player.position; SUN.position.set(pp.x + 18, 34, pp.z + 14); SUN.target.position.set(pp.x, 0, pp.z); SUN.target.updateMatrixWorld() }
   const P = player.position, tall = camera.aspect < 1, off = tall ? V(0, 12.5, 16.5) : V(0, 9.5, 13.5);
   const look = V(P.x + PH.vel.x * .18, 0, P.z + PH.vel.z * .18);
   const fy = ride ? P.y + 1.4 : (PH.ground ? P.y + 1.4 : lerp(camFocus.y, P.y + 1.4, .3));
@@ -687,17 +786,17 @@ function frame(now) {
 function setLoad(f, label) { $('#load i').style.width = Math.round(f * 100) + '%'; if (label) $('#go').textContent = label }
 async function boot() {
   try {
-    const [q, voice, audio, coaster] = await Promise.all([getJSON('data/questions.json'), getJSON('data/voice.json').catch(() => null), getJSON('data/audio.json').catch(() => null), getJSON('data/coaster.json')]);
-    Object.assign(DATA, { q, voice, audio, coaster });
+    const [q, voice, audio, coaster, layout] = await Promise.all([getJSON('data/questions.json'), getJSON('data/voice.json').catch(() => null), getJSON('data/audio.json').catch(() => null), getJSON('data/coaster.json'), getJSON('data/layout.json')]);
+    Object.assign(DATA, { q, voice, audio, coaster, layout });
   } catch (e) { $('#err').textContent = 'Could not load the game files. If you opened index.html straight from a folder, run a small web server instead (see README).'; return }
   if (!ok3d) { $('#go').disabled = false; $('#go').textContent = "Let's Go!"; return }
   new THREE.GLTFLoader().load('assets/models/smartypark.gltf.json', g => {
-    GL = g.scene; buildWorld(); applyCos(); refreshLocks(); resize(); camera.position.set(0, 10, 21); updHUD();
+    GL = g.scene; buildWorld(); applyCos(); refreshLocks(); resize(); camFocus.set(player.position.x, 1.4, player.position.z); camera.position.set(player.position.x, 10, player.position.z + 14); updHUD();
     setLoad(1, "Let's Go!"); $('#go').disabled = false;
   }, p => { if (p.total) setLoad(p.loaded / p.total * .95, 'Loading park… ' + Math.round(p.loaded / p.total * 100) + '%') },
     e => { $('#err').textContent = 'The 3D park could not load. Check the connection and reload.'; $('#go').disabled = false; $('#go').textContent = "Let's Go!" });
 }
 updHUD(); requestAnimationFrame(frame); boot();
 if (/[?&]debug\b/.test(location.search)) window.__sp = { player, PH, ST, AN, IN, keys, startRide, get ride() { return ride }, get near() { return near } };
-$('#go').addEventListener('click', () => { ac(); sfx('win'); $('#title').style.display = 'none'; musicOn(MUS.on); toast('Walk to the schoolhouse to learn & win! 🏫'); loadBuf('assets/audio/sfx.mp3').catch(() => { }) });
+$('#go').addEventListener('click', () => { ac(); sfx('win'); $('#title').style.display = 'none'; musicOn(MUS.on); toast('Welcome to Smarty Park! Walk up Main Street to the schoolhouse 🏫'); loadBuf('assets/audio/sfx.mp3').catch(() => { }) });
 })();

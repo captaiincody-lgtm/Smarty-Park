@@ -28,7 +28,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 | Folder | What it is | How it's made |
 |---|---|---|
 | `index.html`, `js/game.js` | The game: UI, quizzes, physics, animation, rides | Hand-written. three.js r128 is vendored in `vendor/` |
-| `assets/models/smartypark.glb` | Every 3D model: character, outfits, rides, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` (Blender 5.0 `bpy`) |
+| `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` (Blender 5.0 `bpy`) |
 | `data/coaster.json` | The roller-coaster path, shared by the Blender track and the ride | Same Blender script |
 | `data/questions.json` | ~200 first-grade questions in 6 subjects | `tools/questions/build.mjs` from `tools/questions/bank.mjs` |
 | `assets/audio/voice/*.mp3`, `data/voice.json` | Narrator and Professor Pickles voices | `tools/voice/render_voice.py` ([Kokoro](https://github.com/thewh1teagle/kokoro-onnx) neural TTS) |

@@ -1,5 +1,5 @@
 /* Smarty Park — game code.
-   Models: assets/models/smartypark.glb (built by tools/blender/build_models.py)
+   Models: assets/models/smartypark.gltf.json (built by tools/blender/build_models.py)
    Voices: assets/audio/voice/*.mp3 sprites (tools/voice/render_voice.py, Kokoro TTS)
    Music/SFX: assets/audio/music/*.mp3, assets/audio/sfx.mp3 (tools/music/compose.py, GeneralUser GS + TinySoundFont)
    Questions: data/questions.json (tools/questions/build.mjs) */
@@ -566,7 +566,7 @@ async function boot() {
     Object.assign(DATA, { q, voice, audio, coaster });
   } catch (e) { $('#err').textContent = 'Could not load the game files. If you opened index.html straight from a folder, run a small web server instead (see README).'; return }
   if (!ok3d) { $('#go').disabled = false; $('#go').textContent = "Let's Go!"; return }
-  new THREE.GLTFLoader().load('assets/models/smartypark.glb', g => {
+  new THREE.GLTFLoader().load('assets/models/smartypark.gltf.json', g => {
     GL = g.scene; buildWorld(); applyCos(); refreshLocks(); resize(); camera.position.set(0, 10, 21); updHUD();
     setLoad(1, "Let's Go!"); $('#go').disabled = false;
   }, p => { if (p.total) setLoad(p.loaded / p.total * .95, 'Loading park… ' + Math.round(p.loaded / p.total * 100) + '%') },

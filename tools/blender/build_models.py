@@ -1,4 +1,5 @@
-"""Build every 3D model in Smarty Park with Blender (bpy) and export assets/models/smartypark.glb.
+"""Build every 3D model in Smarty Park with Blender (bpy) and export assets/models/smartypark.gltf.json
+(standard glTF 2.0 JSON with embedded buffers; three.js GLTFLoader reads it directly).
 
 Run with Blender's Python module:   pip install bpy   (Blender 5.0, Python 3.11)
     python tools/blender/build_models.py
@@ -639,6 +640,16 @@ os.makedirs(os.path.join(ROOT, 'assets', 'models'), exist_ok=True)
 out = os.path.join(ROOT, 'assets', 'models', 'smartypark.glb')
 bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_apply=True, export_yup=True, export_cameras=False,
                           export_lights=False, export_extras=False, export_texcoords=False, export_normals=True)
+# Convert the GLB into plain glTF JSON with the binary buffer embedded as base64,
+# so any static host (GitHub Pages, artifact hosting) serves it as ordinary JSON.
+import struct, base64
+with open(out, 'rb') as fh: glb = fh.read()
+jlen = struct.unpack_from('<I', glb, 12)[0]; gj = json.loads(glb[20:20 + jlen])
+blen = struct.unpack_from('<I', glb, 20 + jlen)[0]; binc = glb[28 + jlen: 28 + jlen + blen]
+gj['buffers'][0]['uri'] = 'data:application/octet-stream;base64,' + base64.b64encode(binc).decode()
+final = os.path.join(ROOT, 'assets', 'models', 'smartypark.gltf.json')
+with open(final, 'w') as fh: json.dump(gj, fh, separators=(',', ':'))
+os.remove(out); out = final
 json.dump({'points': [[round(v, 3) for v in p] for p in pts[::4]]}, open(os.path.join(ROOT, 'data', 'coaster.json'), 'w'))
 tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
 print('exported', out, os.path.getsize(out) // 1024, 'KB', 'objects', len(bpy.data.objects), 'faces', tris)

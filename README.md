@@ -1,6 +1,6 @@
 # Smarty Park
 
-An education-first 3D playground game for first graders. Pick one of 12 subjects (Math, Reading, Spelling, Science, Social Studies, Geography, Health, Safety, Feelings & Friends, Time & Money, Art, Music), pick one of its 5–7 quizzes, answer five questions, and win outfits for your stickman or unlock playground rides. When an answer is wrong, Professor Pickles pops up, explains the right answer, and the kid tries again.
+An education-first 3D playground game for first graders. Pick one of 12 subjects (Math, Reading, Spelling, Science, Social Studies, Geography, Health, Safety, Feelings & Friends, Time & Money, Art, Music), pick one of its 5–7 quizzes, answer five questions, and win outfits for your stickman (28 to collect) or unlock playground rides (12: trampoline, slide, swings, merry-go-round, seesaw, roller coaster, Ferris wheel, Super Flyer, spinning teacups, zip line, dino bouncer, monkey bars). Winning quizzes also earns Bronze, Silver, Gold and Diamond trophies for each subject, shown on the Trophy Shelf in the park. When an answer is wrong, Professor Pickles pops up, explains the right answer, and the kid tries again.
 
 Runs in any modern browser on PC and iPad. No build step is needed to play.
 
@@ -20,7 +20,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
 **Controls:**
-- **Keyboard:** WASD or arrow keys to move, Shift to sprint, Space to jump (press it again in the air for a front flip), E to play a ride.
+- **Keyboard:** WASD or arrow keys to move, Shift to sprint, Space to jump (press it again in the air for a front flip; hold it while wearing wings, a jetpack or balloons to glide), E to play a ride.
 - **Touch:** joystick to move, the RUN button to sprint (or push the joystick all the way), JUMP, and the green PLAY button.
 
 ## What's inside
@@ -28,7 +28,7 @@ python3 -m http.server 8000     # then open http://localhost:8000
 | Folder | What it is | How it's made |
 |---|---|---|
 | `index.html`, `js/game.js` | The game: UI, quizzes, physics, animation, rides | Hand-written. three.js r128 is vendored in `vendor/` |
-| `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` (Blender 5.0 `bpy`) |
+| `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, trophies, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` + `build_more.py` (Blender 5.0 `bpy`) |
 | `data/coaster.json` | The roller-coaster path, shared by the Blender track and the ride | Same Blender script |
 | `data/questions.json` | 457 first-grade questions: 63 quizzes in 12 subjects | `tools/questions/build.mjs` from `tools/questions/bank.mjs` |
 | `assets/audio/voice/*.mp3`, `data/voice.json` | Narrator and Professor Pickles voices, one file per quiz | `tools/voice/render_voice.py` ([Kokoro](https://github.com/thewh1teagle/kokoro-onnx) neural TTS) |

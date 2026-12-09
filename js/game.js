@@ -18,9 +18,9 @@ function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math
 
 /* ================= save ================= */
 const KEY = 'smartypark_v1';
-const DEF = { owned: ['c_blue', 'a_tramp'], eq: { color: 'c_blue', hat: null, face: null, back: null }, best: {}, played: 0, first: 0, answered: 0, missed: [], need: 4, music: true, voiceMode: 'natural', voiceName: null };
+const DEF = { owned: ['c_blue', 'a_tramp'], eq: { color: 'c_blue', hat: null, face: null, back: null }, best: {}, played: 0, first: 0, answered: 0, missed: [], need: 4, music: true, voiceMode: 'natural', voiceName: null, trophies: {} };
 let S = JSON.parse(JSON.stringify(DEF));
-try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(S, o); S.eq = Object.assign({}, DEF.eq, o.eq || {}) } } catch (e) { }
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); S = Object.assign(S, o); S.eq = Object.assign({}, DEF.eq, o.eq || {}); S.trophies = o.trophies || {} } } catch (e) { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) { } };
 const owns = id => S.owned.includes(id);
 
@@ -128,10 +128,15 @@ const ITEMS = [
   { id: 'h_party', kind: 'hat', name: 'Party Hat', icon: '🥳', node: 'Hat_party' }, { id: 'h_crown', kind: 'hat', name: 'Royal Crown', icon: '👑', node: 'Hat_crown' }, { id: 'h_cowboy', kind: 'hat', name: 'Cowpoke Hat', icon: '🤠', node: 'Hat_cowboy' }, { id: 'h_prop', kind: 'hat', name: 'Propeller Cap', icon: '🚁', node: 'Hat_prop' }, { id: 'h_chef', kind: 'hat', name: 'Chef Hat', icon: '👨‍🍳', node: 'Hat_chef' }, { id: 'h_viking', kind: 'hat', name: 'Viking Helmet', icon: '🛡️', node: 'Hat_viking' },
   { id: 'f_shades', kind: 'face', name: 'Cool Shades', icon: '😎', node: 'Face_shades' }, { id: 'f_stache', kind: 'face', name: 'Silly Mustache', icon: '🥸', node: 'Face_stache' }, { id: 'f_nose', kind: 'face', name: 'Clown Nose', icon: '🤡', node: 'Face_nose' },
   { id: 'b_cape', kind: 'back', name: 'Super Cape', icon: '🦸', node: 'Back_cape' }, { id: 'b_pack', kind: 'back', name: 'Backpack', icon: '🎒', node: 'Back_pack' }, { id: 'b_wings', kind: 'back', name: 'Fairy Wings', icon: '🧚', node: 'Back_wings' },
-  { id: 'a_tramp', kind: 'area', name: 'Boing Trampoline', icon: '🤸', verb: 'Bounce!' }, { id: 'a_slide', kind: 'area', name: 'Super Slide', icon: '🛝', verb: 'Slide down!' }, { id: 'a_swing', kind: 'area', name: 'Swings', icon: '🌀', verb: 'Swing!' }, { id: 'a_merry', kind: 'area', name: 'Merry-Go-Round', icon: '🎠', verb: 'Spin!' }, { id: 'a_seesaw', kind: 'area', name: 'Seesaw', icon: '🦆', verb: 'Seesaw with Sir Quacks!' }, { id: 'a_coaster', kind: 'area', name: 'Roller Coaster', icon: '🎢', verb: 'Ride the coaster!' }
+  { id: 'c_mint', kind: 'color', name: 'Minty Fresh', hex: '#2dd4bf' }, { id: 'c_navy', kind: 'color', name: 'Midnight Blue', hex: '#1e40af' }, { id: 'c_lime', kind: 'color', name: 'Lime Zing', hex: '#84cc16' }, { id: 'c_galaxy', kind: 'color', name: 'Galaxy Swirl', hex: 'galaxy' },
+  { id: 'h_wizard', kind: 'hat', name: 'Wizard Hat', icon: '🧙', node: 'Hat_wizard' }, { id: 'h_pirate', kind: 'hat', name: 'Pirate Hat', icon: '🏴‍☠️', node: 'Hat_pirate' }, { id: 'h_bunny', kind: 'hat', name: 'Bunny Ears', icon: '🐰', node: 'Hat_bunny' }, { id: 'h_astro', kind: 'hat', name: 'Space Helmet', icon: '👨‍🚀', node: 'Hat_astro' }, { id: 'h_flower', kind: 'hat', name: 'Flower Crown', icon: '🌸', node: 'Hat_flower' },
+  { id: 'f_stars', kind: 'face', name: 'Star Glasses', icon: '🤩', node: 'Face_stars' }, { id: 'f_patch', kind: 'face', name: 'Pirate Eyepatch', icon: '🦜', node: 'Face_patch' }, { id: 'f_hearts', kind: 'face', name: 'Heart Glasses', icon: '😍', node: 'Face_hearts' },
+  { id: 'b_jet', kind: 'back', name: 'Jetpack', icon: '🚀', node: 'Back_jet', glide: true }, { id: 'b_dragon', kind: 'back', name: 'Dragon Wings', icon: '🐉', node: 'Back_dragon', glide: true }, { id: 'b_shell', kind: 'back', name: 'Turtle Shell', icon: '🐢', node: 'Back_shell' }, { id: 'b_balloons', kind: 'back', name: 'Balloon Bunch', icon: '🎈', node: 'Back_balloons', glide: true },
+  { id: 'a_tramp', kind: 'area', name: 'Boing Trampoline', icon: '🤸', verb: 'Bounce!' }, { id: 'a_slide', kind: 'area', name: 'Super Slide', icon: '🛝', verb: 'Slide down!' }, { id: 'a_swing', kind: 'area', name: 'Swings', icon: '🌀', verb: 'Swing!' }, { id: 'a_merry', kind: 'area', name: 'Merry-Go-Round', icon: '🎠', verb: 'Spin!' }, { id: 'a_seesaw', kind: 'area', name: 'Seesaw', icon: '🦆', verb: 'Seesaw with Sir Quacks!' }, { id: 'a_coaster', kind: 'area', name: 'Roller Coaster', icon: '🎢', verb: 'Ride the coaster!' },
+  { id: 'a_ferris', kind: 'area', name: 'Ferris Wheel', icon: '🎡', verb: 'Ride the Ferris wheel!' }, { id: 'a_flyer', kind: 'area', name: 'Super Flyer', icon: '🦸', verb: 'Fly like a superhero!' }, { id: 'a_cups', kind: 'area', name: 'Spinning Teacups', icon: '🫖', verb: 'Spin the teacups!' }, { id: 'a_zip', kind: 'area', name: 'Zip Line', icon: '🧗', verb: 'Zip down the line!' }, { id: 'a_spring', kind: 'area', name: 'Dino Bouncer', icon: '🦕', verb: 'Ride the dino!' }, { id: 'a_bars', kind: 'area', name: 'Monkey Bars', icon: '🐒', verb: 'Swing across!' }
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-const prizeIcon = it => it.kind === 'color' ? (it.hex === 'rainbow' ? '🌈' : `<span class="sw" style="background:${it.hex};width:52px;height:52px"></span>`) : it.icon;
+const prizeIcon = it => it.kind === 'color' ? (it.hex === 'rainbow' ? '🌈' : it.hex === 'galaxy' ? '🌌' : `<span class="sw" style="background:${it.hex};width:52px;height:52px"></span>`) : it.icon;
 
 /* ================= UI plumbing ================= */
 const modal = $('#modal'), card = $('#card');
@@ -140,7 +145,7 @@ let pendingCheer = false;
 function open(html) { card.innerHTML = html; modal.classList.add('on'); document.body.classList.add('busy'); card.scrollTop = 0 }
 function close() { setSong('park'); modal.classList.remove('on'); document.body.classList.remove('busy'); hidePk(); stopVoice(); Q = null; updHUD(); if (pendingCheer) { pendingCheer = false; AN.cheer = 2.6; ringBell() } }
 let toastT = 0; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200) }
-function updHUD() { const n = S.owned.length - DEF.owned.length; $('#prizes').textContent = `Prizes won: ${n} of ${ITEMS.length - DEF.owned.length}` }
+function updHUD() { const n = S.owned.length - DEF.owned.length, tr = Object.values(S.trophies || {}).filter(Boolean).length; $('#prizes').textContent = `Prizes: ${n} of ${ITEMS.length - DEF.owned.length} · 🏆 ${tr}` }
 const starStr = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function confetti(n) { const cols = ['#ff5fa2', '#ffd23f', '#4cc3ff', '#5fd35a', '#8b5cf6', '#ff8a3d']; for (let i = 0; i < (n || 40); i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = pick(cols); c.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px'); c.style.animationDelay = Math.random() * .4 + 's'; document.body.appendChild(c); setTimeout(() => c.remove(), 2200) } }
 function cheerText(t) { const el = document.createElement('div'); el.className = 'cheer'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1250) }
@@ -202,10 +207,10 @@ function hidePk() { $('#pk').classList.remove('on') }
 $('#pk').addEventListener('click', e => { if (e.target.closest('[data-again]')) { sfx('click'); hidePk(); stopVoice() } else if (e.target.closest('[data-pksay]')) { const s = $('#pk')._say; if (s) sayClips(s.clips, s.fb) } });
 
 function results() {
-  const sc = Q.score, sub = Q.sub, quiz = Q.quiz; S.played++; S.best[quiz.id] = Math.max(S.best[quiz.id] || 0, sc); save(); const pass = sc >= S.need;
+  const sc = Q.score, sub = Q.sub, quiz = Q.quiz; S.played++; S.best[quiz.id] = Math.max(S.best[quiz.id] || 0, sc); save(); const pass = sc >= S.need; const newT = checkTrophy(sub); if (newT) { pendingCheer = true; setTimeout(() => sfx('unlock'), 900) }
   const msg = sc === 5 ? 'PERFECT! Professor Pickles is doing a happy dance!' : pass ? 'Awesome job, smarty!' : sc >= S.need - 1 ? 'Sooo close! You can do it!' : "Every brain needs practice — even mine, and I'm a pickle!";
   Q.picks = pass ? (sc === 5 ? 2 : 1) : 0; if (pass) { sfx('win'); confetti(70) }
-  const top = `<div class="res"><h2 style="margin-right:0">${pass ? 'You did it!' : 'Nice try!'}</h2><div class="bigstars">${[0, 1, 2, 3, 4].map(i => `<i style="animation-delay:${i * .15}s;color:${i < sc ? '#f5b400' : '#d9d3f5'}">★</i>`).join('')}</div><p class="sub">${msg}</p>`;
+  const top = `<div class="res"><h2 style="margin-right:0">${pass ? 'You did it!' : 'Nice try!'}</h2><div class="bigstars">${[0, 1, 2, 3, 4].map(i => `<i style="animation-delay:${i * .15}s;color:${i < sc ? '#f5b400' : '#d9d3f5'}">★</i>`).join('')}</div><p class="sub">${msg}</p>${newT ? `<div class="tnew">${trophySVG(newT, 70)}<span>New <b>${TIERS[newT].n}</b> trophy for ${esc(sub.name)}!<small>It's on the Trophy Shelf in the park.</small></span></div>` : ''}`;
   if (pass) renderPrize(top);
   else open(top + `<p class="sub">You need ${S.need} stars to win a prize.</p><div class="acts"><button class="btn" data-qz="${sub.id}|${Q.qi}" style="background:var(--lime);color:#fff">🔁 Try again</button><button class="btn" data-subj="${sub.id}">📚 Other quizzes</button><button class="btn" data-x style="background:#fff">🛝 Go play</button></div></div>`);
 }
@@ -218,10 +223,33 @@ function renderPrize(top) {
 function nextQuizBtn() { if (!Q) return ''; const n = Q.qi + 1; return n < Q.sub.quizzes.length ? `<button class="btn" data-qz="${Q.sub.id}|${n}" style="background:var(--sky);color:#fff">➡️ Quiz ${n + 1}</button>` : '' }
 function takePrize(id) {
   const it = ITEM[id]; if (!it || owns(id)) return; S.owned.push(id); if (it.kind !== 'area') S.eq[it.kind] = id; save(); sfx(it.kind === 'area' ? 'unlock' : 'win'); confetti(50); applyCos(); refreshLocks(); pendingCheer = true;
-  if (it.kind === 'area') { markNew(id); toast(`New ride unlocked: ${it.name}! Look for the spinning star ⭐`) } else toast(`You're wearing your ${it.name}!`);
+  if (it.kind === 'area') { markNew(id); toast(`New ride unlocked: ${it.name}! Look for the spinning star ⭐`) } else toast(it.glide ? `You're wearing your ${it.name}! Hold JUMP in the air to glide!` : `You're wearing your ${it.name}!`);
   Q.picks--;
   if (Q.picks > 0) renderPrize('<div class="res"><h2 style="margin-right:0">One more!</h2>');
   else open(`<div class="res"><div class="show"><span class="em" style="font-size:80px">${prizeIcon(it)}</span></div><h2 style="margin-right:0">${esc(it.name)} is yours!</h2><p class="sub">${it.kind === 'area' ? 'Go find it in the park and hit PLAY!' : 'Check out your new look!'}</p><div class="acts"><button class="btn" data-x style="background:var(--lime);color:#fff">🛝 Go play</button>${nextQuizBtn()}<button class="btn" data-learn>📚 Subjects</button></div></div>`);
+}
+
+/* ================= trophies ================= */
+const TIERS = [{ n: 'No trophy yet', c: '#d9d3f5' }, { n: 'Bronze', c: '#cd7f32' }, { n: 'Silver', c: '#c7d0db' }, { n: 'Gold', c: '#ffcc00' }, { n: 'Diamond', c: '#7dd3fc' }];
+function tierFor(sub) { const n = sub.quizzes.length, won = sub.quizzes.filter(quizWon).length; if (sub.quizzes.every(z => (S.best[z.id] || 0) >= 5)) return 4; if (won === n) return 3; if (won >= Math.ceil(n / 2)) return 2; return won >= 1 ? 1 : 0 }
+function checkTrophy(sub) { const t = tierFor(sub), old = S.trophies[sub.id] || 0; if (t > old) { S.trophies[sub.id] = t; save(); updShelf(); return t } return 0 }
+const trophySVG = (tier, sz) => `<svg viewBox="0 0 64 64" width="${sz || 64}" height="${sz || 64}" aria-hidden="true"><path d="M18 8h28v10c0 10-6 18-14 18S18 28 18 18z" fill="${TIERS[tier].c}" stroke="#2b2350" stroke-width="2.5"/><path d="M18 12h-8c0 9 4 14 10 15M46 12h8c0 9-4 14-10 15" fill="none" stroke="${TIERS[tier].c}" stroke-width="4"/><rect x="28" y="36" width="8" height="10" fill="${TIERS[tier].c}" stroke="#2b2350" stroke-width="2"/><rect x="19" y="46" width="26" height="9" rx="2" fill="#8a5322" stroke="#2b2350" stroke-width="2"/>${tier === 4 ? '<path d="M32 14l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#fff"/>' : tier ? '<circle cx="32" cy="20" r="4" fill="#fff" opacity=".7"/>' : ''}</svg>`;
+function trophyGoal(sub, t) { const n = sub.quizzes.length, won = sub.quizzes.filter(quizWon).length; return t === 0 ? 'Win 1 quiz for Bronze' : t === 1 ? `Win ${Math.ceil(n / 2) - won} more for Silver` : t === 2 ? `Win ${n - won} more for Gold` : t === 3 ? 'Get ★★★★★ on every quiz for Diamond' : 'Diamond! You are a champion!' }
+function openTrophies() {
+  sfx('click'); if (!DATA.q) return; const have = DATA.q.subjects.filter(s => (S.trophies[s.id] || 0) > 0).length;
+  open(`<button class="x" data-x aria-label="Close">✕</button><h2>🏆 Trophy Shelf</h2><p class="sub">${have} of ${DATA.q.subjects.length} subjects have a trophy. Win quizzes to go Bronze → Silver → Gold → Diamond!</p><div class="tro">${DATA.q.subjects.map(s => { const t = S.trophies[s.id] || 0; return `<button class="trc ${t ? '' : 'none'}" data-subj="${s.id}" style="--c:${s.col}"><span class="tsv">${trophySVG(t, 72)}</span><b>${s.icon} ${s.name}</b><span class="tn" style="color:${t ? '#2b2350' : '#9d97b8'}">${TIERS[t].n}</span><small>${trophyGoal(s, t)}</small></button>` }).join('')}</div>`);
+}
+/* 3D trophy shelf in the park */
+let SHELF = null; const tierMats = {}, plaqueMats = {};
+function updShelf() {
+  if (!SHELF || !DATA.q) return;
+  DATA.q.subjects.forEach((sub, k) => {
+    const slot = SHELF.slots[k]; if (!slot) return; if (slot.userData.tro) { slot.remove(slot.userData.tro); slot.userData.tro = null }
+    const t = S.trophies[sub.id] || 0; if (!t) return;
+    const tr = clone('Trophy'); tr.scale.setScalar(1.15);
+    tr.traverse(o => { if (!o.isMesh) return; if (o.material.name === 'TrophyMetal') o.material = tierMats[t] || (tierMats[t] = new THREE.MeshToonMaterial({ color: TIERS[t].c, gradientMap: grad, emissive: new THREE.Color(TIERS[t].c).multiplyScalar(t === 4 ? .45 : .2) })); else if (o.material.name === 'TrophyPlaque') o.material = plaqueMats[sub.id] || (plaqueMats[sub.id] = new THREE.MeshToonMaterial({ color: sub.col, gradientMap: grad })) });
+    slot.add(tr); slot.userData.tro = tr;
+  });
 }
 
 /* ================= closet ================= */
@@ -264,7 +292,7 @@ card.addEventListener('click', e => {
   if (t.id === 'reset') { if (!resetArm) { resetArm = true; t.textContent = 'Tap again to really reset'; return } S = JSON.parse(JSON.stringify(DEF)); save(); resetArm = false; applyCos(); refreshLocks(); updHUD(); toast('Progress reset'); openGrown(); return }
 });
 card.addEventListener('change', e => { if (e.target.id === 'need') { S.need = +e.target.value; save() } if (e.target.id === 'vmode') { S.voiceMode = e.target.value; save() } if (e.target.id === 'mvol') { ac(); musicOn(e.target.value === '1') } });
-$('#bLearn').onclick = openLearn; $('#bMusic').onclick = () => { ac(); musicOn(!MUS.on) }; $('#bCloset').onclick = () => { sfx('click'); openCloset() }; $('#bGrown').onclick = () => { sfx('click'); resetArm = false; openGrown() };
+$('#bLearn').onclick = openLearn; $('#bTrophy').onclick = openTrophies; $('#bMusic').onclick = () => { ac(); musicOn(!MUS.on) }; $('#bCloset').onclick = () => { sfx('click'); openCloset() }; $('#bGrown').onclick = () => { sfx('click'); resetArm = false; openGrown() };
 
 /* ================= 3D WORLD ================= */
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -276,7 +304,7 @@ function toonFor(m) {
   const n = (m && m.name) || ''; if (n === 'BodyColor') return bodyMat; if (MATC[n]) return MATC[n];
   const k = n.split('_'); let o = { color: '#cccccc' };
   if (/^M[TG]?_[0-9a-f]{6}/i.test(n)) { o.color = '#' + k[1]; if (n.startsWith('MT_')) { o.transparent = true; o.opacity = (+k[2] || 80) / 100; o.depthWrite = false; o.side = THREE.DoubleSide } if (n.startsWith('MG_')) o.emissive = new THREE.Color('#' + k[1]).multiplyScalar(.28) }
-  const mm = new THREE.MeshToonMaterial(Object.assign({ gradientMap: grad }, o)); return MATC[n] = mm;
+  const mm = new THREE.MeshToonMaterial(Object.assign({ gradientMap: grad }, o)); mm.name = n; return MATC[n] = mm;
 }
 function clone(name) { const o = GL.getObjectByName(name); if (!o) { console.warn('missing model', name); return new THREE.Group() } const c = o.clone(true); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); return c }
 function node(root, name) { return root.getObjectByName(name) }
@@ -292,7 +320,7 @@ function buildWorld() {
   grad = new THREE.DataTexture(new Uint8Array([120, 190, 255]), 3, 1, THREE.LuminanceFormat); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
   bodyMat = new THREE.MeshToonMaterial({ color: '#3b82f6', gradientMap: grad });
   scene.add(new THREE.HemisphereLight('#ffffff', '#5aa845', .55));
-  const sun = new THREE.DirectionalLight('#fff3d6', .62); sun.position.set(18, 34, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -38; sc.right = 38; sc.top = 38; sc.bottom = -38; sc.far = 100; sun.shadow.bias = -.0006; scene.add(sun);
+  const sun = new THREE.DirectionalLight('#fff3d6', .62); sun.position.set(18, 34, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -48; sc.right = 48; sc.top = 48; sc.bottom = -48; sc.far = 110; sun.shadow.bias = -.0006; scene.add(sun);
   scene.add(new THREE.AmbientLight('#ffffff', .08));
   GL.traverse(o => { if (o.isMesh) { o.material = toonFor(o.material); o.castShadow = true; o.receiveShadow = true } });
   { const s = new THREE.Mesh(new THREE.SphereGeometry(7, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffe066', fog: false })); s.position.set(45, 48, -80); scene.add(s) }
@@ -325,13 +353,15 @@ function buildWorld() {
   ST.a_coaster.sg.position.copy(st0).setY(0).add(inward.clone().multiplyScalar(2.6)).add(V(1.6, 0, 0)); scene.add(ST.a_coaster.sg);
   SPOTS.push({ id: 'a_coaster', p: st0.clone().setY(0).add(inward.clone().multiplyScalar(1.4)), r: 3.6 });
   placeCart(0);
+  buildNewRides();
   // scenery (seeded so it looks the same every visit)
   const rnd = seeded(7); const types = ['Tree_round', 'Tree_round2', 'Tree_blossom', 'Tree_lemon', 'Tree_lilac', 'Tree_pine'];
   const addTree = (x, z, s, inside) => { const t = clone(types[Math.floor(rnd() * types.length)]); t.position.set(x, 0, z); t.scale.setScalar(s); t.rotation.y = rnd() * 6.28; scene.add(t); let cn = null; t.traverse(o => { if (!cn && /^Canopy/.test(o.name)) cn = o }); DECOR.trees.push({ n: cn || t, ph: rnd() * 6 }); if (inside) COLL.push({ t: 'c', x, z, r: .45 * s, top: 9 }) };
-  for (let i = 0; i < 46; i++) { const a = rnd() * PI * 2, r = 34 + rnd() * 24; addTree(Math.sin(a) * r, Math.cos(a) * r, .9 + rnd() * .6) }
+  for (let i = 0; i < 56; i++) { const a = rnd() * PI * 2, r = 48 + rnd() * 28; addTree(Math.sin(a) * r, Math.cos(a) * r, .9 + rnd() * .7) }
+  for (const a of [10, 35, 85, 150, 205, 232, 290, 320]) addTree(Math.sin(a * D) * 40.5, Math.cos(a * D) * 40.5, .95, true);
   for (const a of [0, 60, 120, 180, 240, 300]) addTree(Math.sin(a * D) * 19.5, Math.cos(a * D) * 19.5, .85, true);
-  const okSpot = (x, z, pad) => { const r = Math.hypot(x, z); if (r > 21.5 && r < 27) return false; if (r < 11.5) return false; for (const s of SPOTS) if (Math.hypot(x - s.p.x, z - s.p.z) < pad + 3.2) return false; return true };
-  for (let i = 0, n = 0; i < 400 && n < 140; i++) { const a = rnd() * PI * 2, r = 11.5 + rnd() * 18; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (!okSpot(x, z, 1)) continue; const f = clone(['Flower_pink', 'Flower_yellow', 'Flower_white', 'Flower_purple'][n % 4]); f.position.set(x, 0, z); f.scale.setScalar(1.1 + rnd() * .5); f.rotation.y = rnd() * 6; f.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(f); DECOR.flowers.push({ n: f, ph: rnd() * 6 }); n++ }
+  const okSpot = (x, z, pad) => { const r = Math.hypot(x, z); if (r > 21.5 && r < 27) return false; if (r > 30 && r < 32.2) return false; if (r < 11.5 || r > 42) return false; for (const s of SPOTS) if (Math.hypot(x - s.p.x, z - s.p.z) < pad + (s.big || 3.2)) return false; return true };
+  for (let i = 0, n = 0; i < 700 && n < 210; i++) { const a = rnd() * PI * 2, r = 11.5 + rnd() * 30.5; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (!okSpot(x, z, 1)) continue; const f = clone(['Flower_pink', 'Flower_yellow', 'Flower_white', 'Flower_purple'][n % 4]); f.position.set(x, 0, z); f.scale.setScalar(1.1 + rnd() * .5); f.rotation.y = rnd() * 6; f.traverse(o => { if (o.isMesh) o.castShadow = false }); scene.add(f); DECOR.flowers.push({ n: f, ph: rnd() * 6 }); n++ }
   for (let i = 0, n = 0; i < 200 && n < 10; i++) { const a = rnd() * PI * 2, r = 15 + rnd() * 6; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (!okSpot(x, z, 2)) continue; const b = clone('Bush'); b.position.set(x, 0, z); b.rotation.y = rnd() * 6; scene.add(b); COLL.push({ t: 'c', x, z, r: .9, top: .95 }); n++ }
   for (let i = 0; i < 7; i++) { const a = (i / 7 + .03) * PI * 2, r = 28.6; const x = Math.sin(a) * r, z = Math.cos(a) * r; if (Math.hypot(x - st0.x, z - st0.z) < 5) continue; const k = clone('Rock'); k.position.set(x, 0, z); k.rotation.y = a; scene.add(k); COLL.push({ t: 'c', x, z, r: .9, top: .75 }) }
   for (const a of [45, 135, 225, 315]) { const r = 7.0, x = Math.sin(a * D) * r, z = Math.cos(a * D) * r; const b = clone('Bench'); b.position.set(x, 0, z); b.rotation.y = a * D + PI; scene.add(b); COLL.push({ t: 'b', x, z, hx: 1.15, hz: .5, yaw: a * D + PI, top: .62 }) }
@@ -341,6 +371,41 @@ function buildWorld() {
   // locked rides become see-through ghosts
   for (const id of Object.keys(ST)) { const st = ST[id]; st.parts = []; [st.g, ...(st.extra || [])].forEach(root => root.traverse(o => { if (o.isMesh) { const gm = o.material.clone(); gm.transparent = true; gm.opacity = .28; gm.depthWrite = false; st.parts.push({ o, m: o.material, gm }) } })) }
   buildPlayer();
+}
+function findAll(root, re) { const out = []; if (root) root.traverse(o => { if (re.test(o.name)) out.push(o) }); return out }
+function buildNewRides() {
+  const at = (ang, r) => V(Math.sin(ang * D) * r, 0, Math.cos(ang * D) * r);
+  const add = (id, pos, yaw, signOff, spotOff, spotR, exitOff, big) => {
+    const g = clone('Ride_' + id.slice(2)); g.position.copy(pos); g.rotation.y = yaw; scene.add(g);
+    const L = v => v.clone().applyAxisAngle(V(0, 1, 0), yaw).add(pos);
+    const sg = clone('Sign_' + id); sg.position.copy(L(signOff)).setY(0); scene.add(sg);
+    ST[id] = { g, sg, L, yaw, exit: L(exitOff).setY(0) }; SPOTS.push({ id, p: L(spotOff).setY(0), r: spotR, big }); return ST[id];
+  };
+  const box = (st, lx, lz, hx, hz, top, ride) => { const c = st.L(V(lx, 0, lz)); COLL.push({ t: 'b', x: c.x, z: c.z, hx, hz, yaw: st.yaw, top, ride }) };
+  const cyl = (st, lx, lz, r, top, ride, extra) => { const c = st.L(V(lx, 0, lz)); const o = Object.assign({ t: 'c', x: c.x, z: c.z, r, top, ride }, extra || {}); COLL.push(o); return o };
+  let st = add('a_ferris', at(180, 37), 0, V(4.4, 0, 2.4), V(0, 0, 2.5), 3.6, V(0, 0, 3.4), 7);
+  st.wheel = node(st.g, 'FerrisWheel'); st.cars = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(st.g, 'FerrisCar' + i)); st.seats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => node(st.g, 'FerrisSeat' + i));
+  box(st, 0, 0, 3.3, 1.6, .27, 'a_ferris'); for (const x of [-2.8, 2.8]) for (const z of [-1.15, 1.15]) cyl(st, x, z, .3, 12, 'a_ferris');
+  st = add('a_flyer', at(125, 36), 0, V(3.2, 0, 3.0), V(0, 0, 2.6), 3.2, V(0, 0, 3.0), 6);
+  st.rot = node(st.g, 'FlyerRot'); st.hang = [0, 1, 2, 3].map(i => node(st.g, 'FlyerHang' + i)); st.seat = node(st.g, 'FlyerSeat0');
+  cyl(st, 0, 0, 1.7, .3, 'a_flyer'); cyl(st, 0, 0, .5, 12, 'a_flyer');
+  const za = 255 * D; st = add('a_zip', at(255, 36.5), za, V(-4.2, 0, -2.6), V(-8.3, 0, -.6), 2.6, V(8.8, 0, 0), 9);
+  st.trolley = node(st.g, 'ZipTrolley'); st.tx0 = st.trolley.position.x;
+  box(st, -7, 0, .8, .8, 12, 'a_zip'); box(st, 7, 0, .8, .8, .88, 'a_zip');
+  const ba = 55 * D; st = add('a_bars', at(55, 36), ba, V(0, 0, -2.6), V(-4.3, 0, 0), 2.6, V(4.4, 0, 0), 5);
+  for (const x of [-3.3, 3.3]) for (const z of [-.55, .55]) cyl(st, x, z, .15, 12, 'a_bars');
+  st = add('a_cups', at(330, 14.5), 0, V(2.8, 0, 4.2), V(0, 0, 0), 3.9, V(0, 0, 4.4), 4.5);
+  st.base = node(st.g, 'CupsBase'); st.cups = [0, 1, 2].map(i => node(st.g, 'Cup' + i)); st.seat = node(st.g, 'CupSeat0');
+  st.coll = cyl(st, 0, 0, 3.45, .37, 'a_cups', { plat: 'cups' }); cyl(st, 0, 0, .9, 12, 'a_cups');
+  st = add('a_spring', at(90, 7.4), 0, V(2.3, 0, .4), V(0, 0, 1.2), 2.4, V(0, 0, 1.9), 2);
+  st.body = node(st.g, 'SpringBody'); st.seat = node(st.g, 'SpringSeat'); st.by = st.body.position.y;
+  cyl(st, 0, 0, .75, 1.5, 'a_spring');
+  // trophy shelf on the plaza
+  const sh = clone('TrophyShelf'); sh.position.set(-7.4, 0, 0); scene.add(sh);
+  SHELF = { g: sh, slots: [...Array(12)].map((_, k) => node(sh, 'Slot' + k)) };
+  COLL.push({ t: 'b', x: -7.4, z: 0, hx: 2.45, hz: .6, yaw: 0, top: 12 });
+  SPOTS.push({ id: 'shelf', p: V(-7.4, 0, 1.6), r: 2.6, label: '🏆 Trophy Shelf' });
+  updShelf();
 }
 function placeCart(u) { const q = CO.curve.getPointAt(u), tg = CO.curve.getTangentAt(u); CO.cart.position.set(q.x, q.y + .32, q.z); CO.cart.lookAt(q.x + tg.x, q.y + .32 + tg.y, q.z + tg.z) }
 function ghost(st, b) { st.parts.forEach(p => { p.o.material = b ? p.gm : p.m; p.o.castShadow = !b }); st.sg.visible = b; if (st.coll) st.coll.off = b }
@@ -356,15 +421,15 @@ function buildPlayer() {
   player.traverse(o => { if (o.isMesh) o.castShadow = true });
   applyCos();
 }
-const COS = { hat: null, face: null, back: null, prop: null, wings: null, cape: null };
+const COS = { hat: null, face: null, back: null, prop: null, wings: null, cape: null, flames: [], balloons: null, ears: [] };
 function applyCos() {
-  if (!GL) return; const c = ITEM[S.eq.color]; if (c && c.hex !== 'rainbow') bodyMat.color.set(c.hex);
+  if (!GL) return; const c = ITEM[S.eq.color]; if (c && c.hex[0] === '#') bodyMat.color.set(c.hex);
   for (const [kind, anchor] of [['hat', 'HatAnchor'], ['face', 'FaceAnchor'], ['back', 'BackAnchor']]) {
     if (COS[kind]) { NODES[anchor].remove(COS[kind]); COS[kind] = null }
     const it = ITEM[S.eq[kind]]; if (it && it.node) { COS[kind] = clone(it.node); COS[kind].traverse(o => { if (o.isMesh) o.castShadow = true }); NODES[anchor].add(COS[kind]) }
   }
   NODES.Tuft.visible = !COS.hat;
-  COS.prop = COS.hat && node(COS.hat, 'Prop'); COS.cape = COS.back && node(COS.back, 'CapeFlap'); COS.wings = COS.back && [node(COS.back, 'WingL'), node(COS.back, 'WingR')].filter(Boolean);
+  COS.prop = COS.hat && node(COS.hat, 'Prop'); COS.cape = COS.back && node(COS.back, 'CapeFlap'); COS.wings = COS.back && findAll(COS.back, /^Wing[LR]/); COS.flames = findAll(COS.back, /^JetFlame/); COS.balloons = COS.back && findAll(COS.back, /^Balloons$/)[0]; COS.ears = findAll(COS.hat, /^Ear[LR]/);
 }
 
 /* ================= input ================= */
@@ -410,7 +475,7 @@ function physStep(dt) {
     else if (PH.jumps < 2) { v.y = JUMP2; PH.jumps = 2; IN.jumpBuf = 0; AN.flip = .001; SYN.flip(); dust(P, 4, .3) }
   }
   IN.jumpBuf = Math.max(0, IN.jumpBuf - dt); PH.coyote = Math.max(0, PH.coyote - dt);
-  if (!PH.ground) v.y -= (v.y > 0 && IN.jumpHeld ? GRAV_UP : GRAV_DOWN) * dt;
+  if (!PH.ground) { v.y -= (v.y > 0 && IN.jumpHeld ? GRAV_UP : GRAV_DOWN) * dt; const gl = ITEM[S.eq.back]; if (gl && gl.glide && IN.jumpHeld && v.y < -2.6) { v.y = -2.6; PH.gliding = true } else PH.gliding = false }
   const prevY = P.y; P.x += v.x * dt; P.z += v.z * dt; P.y += v.y * dt;
   // walls: push out of solid colliders we are not standing on top of
   for (const c of COLL) {
@@ -419,7 +484,7 @@ function physStep(dt) {
     if (c.t === 'c') { const dx = P.x - c.x, dz = P.z - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { P.x = c.x + dx / d * m; P.z = c.z + dz / d * m; const n = V(dx / d, 0, dz / d), vn = v.x * n.x + v.z * n.z; if (vn < 0) { v.x -= vn * n.x; v.z -= vn * n.z } } }
     else { const cs = Math.cos(-c.yaw), sn = Math.sin(-c.yaw), lx = (P.x - c.x) * cs - (P.z - c.z) * sn, lz = (P.x - c.x) * sn + (P.z - c.z) * cs; const ex = c.hx + PR, ez = c.hz + PR; if (Math.abs(lx) < ex && Math.abs(lz) < ez) { let nx = 0, nz = 0, px = ex - Math.abs(lx), pz = ez - Math.abs(lz); let ox = lx, oz = lz; if (px < pz) { ox = Math.sign(lx || 1) * ex; nx = Math.sign(lx || 1) } else { oz = Math.sign(lz || 1) * ez; nz = Math.sign(lz || 1) } const c2 = Math.cos(c.yaw), s2 = Math.sin(c.yaw); P.x = c.x + ox * c2 - oz * s2; P.z = c.z + ox * s2 + oz * c2; const wx = nx * c2 - nz * s2, wz = nx * s2 + nz * c2, vn = v.x * wx + v.z * wz; if (vn < 0) { v.x -= vn * wx; v.z -= vn * wz } } }
   }
-  const rr = Math.hypot(P.x, P.z); if (rr > 29.6) { P.x *= 29.6 / rr; P.z *= 29.6 / rr }
+  const rr = Math.hypot(P.x, P.z); if (rr > 42.6) { P.x *= 42.6 / rr; P.z *= 42.6 / rr }
   // ground: the highest surface under our feet that we came down onto (or can step up to)
   let gh = 0, surf = null;
   for (const c of COLL) {
@@ -442,7 +507,8 @@ function physStep(dt) {
     else { PH.ground = false; PH.coyote = .12 }
   }
   // riding the spinning merry-go-round like a moving platform
-  if (PH.ground && PH.surf && PH.surf.plat === 'merry' && AN.merryW) { const c = PH.surf, a = AN.merryW * dt, dx = P.x - c.x, dz = P.z - c.z, cs = Math.cos(a), sn = Math.sin(a); P.x = c.x + dx * cs + dz * sn; P.z = c.z - dx * sn + dz * cs; player.rotation.y += a }
+  const platW = PH.surf ? (PH.surf.plat === 'merry' ? AN.merryW : PH.surf.plat === 'cups' ? AN.cupsW : 0) : 0;
+  if (PH.ground && PH.surf && platW) { const c = PH.surf, a = platW * dt, dx = P.x - c.x, dz = P.z - c.z, cs = Math.cos(a), sn = Math.sin(a); P.x = c.x + dx * cs + dz * sn; P.z = c.z - dx * sn + dz * cs; player.rotation.y += a }
 }
 
 /* ================= particles ================= */
@@ -458,7 +524,7 @@ function dust(p, n, spread) {
 function updPuffs(dt) { for (const d of PUFFS) { if (d.life <= 0) continue; d.life -= dt; const k = 1 - d.life / d.max; d.m.position.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - dt * 3); d.m.scale.setScalar(.6 + k * 1.6); d.m.material.opacity = Math.max(0, .85 * (1 - k)); if (d.life <= 0) d.m.visible = false } }
 
 /* ================= animation ================= */
-const AN = { t: 0, blink: 0, blinkT: 2, idle: 0, phase: 0, sq: 1, sqV: 0, flip: 0, cheer: 0, bell: 0, hat: 0, hatV: 0, prevVy: 0, bank: 0, yawPrev: 0, merryW: 0, trampHit: 0, stepSide: 0, cur: {} };
+const AN = { cupsW: 0, t: 0, blink: 0, blinkT: 2, idle: 0, phase: 0, sq: 1, sqV: 0, flip: 0, cheer: 0, bell: 0, hat: 0, hatV: 0, prevVy: 0, bank: 0, yawPrev: 0, merryW: 0, trampHit: 0, stepSide: 0, cur: {} };
 function sm(key, target, k) { const c = AN.cur; if (c[key] == null) c[key] = target; c[key] += (target - c[key]) * k; return c[key] }
 function animate(dt, pose) {
   const N = NODES, v = PH.vel, sp = Math.hypot(v.x, v.z), k = 1 - Math.exp(-dt * 14), t = (AN.t += dt);
@@ -470,9 +536,12 @@ function animate(dt, pose) {
   if (pose === 'sit') { lL = lR = -1.45; aLx = aRx = -.7; aLz = -.05; aRz = .05 }
   else if (pose === 'wee') { lL = lR = -1.45; aLz = -2.6 + Math.sin(t * 10) * .15; aRz = 2.6 - Math.sin(t * 10) * .15; mouthO = true }
   else if (pose === 'bounce') { aLz = -2.5; aRz = 2.5; lL = .3; lR = -.2; mouthO = true }
+  else if (pose === 'fly') { aLx = aRx = -3.05; aLz = -.12; aRz = .12; lL = .05; lR = -.05; mouthO = true }
+  else if (pose === 'hang') { const s2 = Math.sin(t * 6) * .35; aLz = -2.95; aRz = 2.95; lL = s2; lR = -s2 * .6; mouthO = true }
+  else if (pose === 'monkey') { const s2 = Math.sin(t * 7.5); aLz = -2.95; aRz = 2.95; aLx = s2 * .45; aRx = -s2 * .45; lL = Math.sin(t * 7.5 + 1) * .5; lR = lL * .8 }
   else if (pose === 'climb') { const c = Math.sin(t * 9) * .7; lL = c; lR = -c; aLx = -2.6 - c * .4; aRx = -2.6 + c * .4 }
   else if (air) {
-    mouthO = true;
+    mouthO = true; if (PH.gliding) { aLz = -1.5; aRz = 1.5; lL = .2; lR = -.2 } else
     if (v.y > 0) { aLz = -2.4; aRz = 2.4; lL = .55; lR = -.35 } else { const f = Math.sin(t * 22) * .45; aLz = -1.7 + f; aRz = 1.7 - f; lL = .25 + f * .3; lR = -.25 - f * .3 }
   } else {
     const s = Math.sin(AN.phase); const sw = (.65 + .4 * run) * amt;
@@ -491,7 +560,8 @@ function animate(dt, pose) {
   // double-jump front flip, lean into speed, bank into turns
   let flipA = 0; if (AN.flip > 0) { AN.flip += dt / .55; flipA = Math.min(1, AN.flip) * PI * 2; if (AN.flip >= 1) AN.flip = 0 }
   if (!ride) { let dy = player.rotation.y - AN.yawPrev; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); AN.bank = lerp(AN.bank, clamp(-dy / Math.max(dt, .001) * .04 * amt, -.3, .3), k * .5) } AN.yawPrev = player.rotation.y;
-  if (!ride || ride.id !== 'a_slide') N.Rig.rotation.set(sm('lean', lean, k) + flipA, AN.cheer > 0 ? (AN.cheer * 5) % (PI * 2) : 0, AN.bank);
+  if (pose === 'fly') N.Rig.rotation.set(PI / 2, 0, 0);
+  else if (!ride || ride.id !== 'a_slide') N.Rig.rotation.set(sm('lean', lean, k) + flipA, AN.cheer > 0 ? (AN.cheer * 5) % (PI * 2) : 0, AN.bank);
   // blinking + mouth
   AN.blinkT -= dt; if (AN.blinkT <= 0) { AN.blink = .14; AN.blinkT = 2 + Math.random() * 3.5 } if (AN.blink > 0) AN.blink -= dt;
   const ey = AN.blink > 0 || AN.sq < .8 ? .12 : 1; N.EyeL.scale.y = N.EyeR.scale.y = sm('eye', ey, .6);
@@ -504,15 +574,19 @@ function animate(dt, pose) {
   if (COS.cape) COS.cape.rotation.x = sm('cape', .12 + sp * .07 + (air ? .5 : 0) + Math.sin(t * 7) * .05 * (sp > .5 ? 1 : .3), k * .6);
   if (COS.wings) COS.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (.35 + Math.sin(t * (air ? 22 : 6)) * (air ? .6 : .25)) });
   if (S.eq.color === 'c_rainbow') bodyMat.color.setHSL((t * .15) % 1, .85, .58);
+  if (S.eq.color === 'c_galaxy') bodyMat.color.setHSL(.72 + .1 * Math.sin(t * .8), .7, .42 + .1 * Math.sin(t * 1.7));
+  COS.flames.forEach((f, i) => { const g = (air ? 1.5 : .7) + Math.random() * .45; f.scale.set(1, g, 1) });
+  if (COS.balloons) { COS.balloons.rotation.z = Math.sin(t * 1.3) * .1 + clamp(-v.x * .02, -.2, .2); COS.balloons.rotation.x = Math.sin(t * 1.1) * .08 + clamp(v.z * .02, -.2, .2) + (air ? -.15 : 0) }
+  COS.ears.forEach((e, i) => { e.rotation.x = clamp(-AN.hat * 6, -.5, .5) + Math.sin(t * 2 + i) * .05 + (air ? .35 : 0) });
 }
 
 /* ================= rides ================= */
 let ride = null, near = null, lastNear = null;
-function doAction() { if (ride || isOpen() || !near || !PH.ground) return; if (near.id === 'school') { openLearn(); return } if (!owns(near.id)) { toast(`Win a quiz to unlock the ${ITEM[near.id].name}!`); openLearn(); return } startRide(near.id) }
+function doAction() { if (ride || isOpen() || !near || !PH.ground) return; if (near.id === 'school') { openLearn(); return } if (near.id === 'shelf') { openTrophies(); return } if (!owns(near.id)) { toast(`Win a quiz to unlock the ${ITEM[near.id].name}!`); openLearn(); return } startRide(near.id) }
 function startRide(id) { sfx('click'); ride = { id, t: 0, k: -1, u: 0 }; if (id === 'a_coaster') sfx('whoosh', .6); if (starFor === id) { star.visible = false; starFor = null } $('#act').classList.add('hidden'); PH.vel.set(0, 0, 0) }
-function endRide() { const st = ST[ride.id]; player.rotation.set(0, 0, 0); player.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)); NODES.Rig.rotation.set(0, 0, 0); player.position.copy(st.exit); if (ride.id === 'a_swing') st.sw[0].p.rotation.x = 0; if (ride.id === 'a_seesaw') st.piv.rotation.z = 0; if (ride.id === 'a_tramp') st.mat.position.y = .84; ride = null; lastNear = null; PH.ground = true; PH.vel.set(0, 0, 0); AN.sqV -= 3 }
+function endRide() { const st = ST[ride.id]; player.rotation.set(0, 0, 0); player.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)); NODES.Rig.rotation.set(0, 0, 0); player.position.copy(st.exit); if (ride.id === 'a_swing') st.sw[0].p.rotation.x = 0; if (ride.id === 'a_seesaw') st.piv.rotation.z = 0; if (ride.id === 'a_tramp') st.mat.position.y = .84; if (ride.id === 'a_spring') { st.body.rotation.set(0, 0, 0); st.body.position.y = st.by } ride = null; lastNear = null; PH.ground = true; PH.vel.set(0, 0, 0); AN.sqV -= 3 }
 const SLIDE = [[0, V(0, 0, -4.5), 'climb'], [1.6, V(0, 3.62, -3.35), 'climb'], [2.0, V(0, 3.62, -2.0), 'walk'], [2.15, V(0, 2.62, -1.1), 'sit'], [3.0, V(0, .08, 3.4), 'sit'], [3.3, V(0, -.42, 4.45), 'sit'], [3.6, V(0, 0, 5.6), 'walk']];
-const tmpV = ok3d ? V() : null;
+let tmpV = null;
 function updRide(dt) {
   const r = ride, st = ST[r.id], t = (r.t += dt), P = player.position; let done = false, pose = 'sit';
   const env = Math.min(1, t / 1.6) * Math.min(1, Math.max(0, (7 - t) / 1.6));
@@ -522,6 +596,38 @@ function updRide(dt) {
     case 'a_merry': { const spd = t < 1.5 ? t * 2 : t > 6 ? Math.max(0, (7.5 - t)) * 2 : 3; st.rot.rotation.y += spd * dt; st.seat.getWorldPosition(P); P.y -= .9; player.rotation.set(0, st.rot.rotation.y + PI / 2, 0); pose = 'wee'; done = t > 7.5; break }
     case 'a_seesaw': { st.piv.rotation.z = Math.sin(t * 2.6) * .3 * env; st.seat.getWorldPosition(P); P.y -= .82; player.rotation.set(0, -PI / 2, 0); const k = Math.floor(t * 2.6 / PI); if (k !== r.k) { r.k = k; if (k % 2) SYN.quack() } done = t > 7; break }
     case 'a_slide': { let i = 0; while (i < SLIDE.length - 2 && t > SLIDE[i + 1][0]) i++; const a = SLIDE[i], b = SLIDE[i + 1]; let f = Math.min(1, (t - a[0]) / (b[0] - a[0])); if (i === 3) f = f * f; P.copy(a[1]).lerp(b[1], f).add(st.g.position); pose = a[2] === 'walk' ? 'stand' : a[2]; NODES.Rig.rotation.set(i === 3 || i === 4 ? .5 : 0, 0, 0); player.rotation.y = 0; if (i === 3 && !r.wh) { r.wh = 1; sfx('whoosh', .5) } done = t >= SLIDE[SLIDE.length - 1][0]; break }
+    case 'a_ferris': {
+      if (r.car == null) { let by = 1e9; st.cars.forEach((c, i) => { c.getWorldPosition(tmpV); if (tmpV.y < by) { by = tmpV.y; r.car = i } }); r.w0 = st.wheel.rotation.z }
+      const dur = 16, f = clamp(t / dur, 0, 1), e = f < .5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+      st.wheel.rotation.z = r.w0 - PI * 2 * e; st.cars.forEach(c => c.rotation.z = -st.wheel.rotation.z);
+      st.seats[r.car].getWorldPosition(P); P.y -= .82; player.rotation.set(0, 0, 0); done = t > dur + .3; break }
+    case 'a_flyer': {
+      const spd = t < 2.5 ? t / 2.5 * 2.2 : t > 9 ? Math.max(0, (11.5 - t) / 2.5) * 2.2 : 2.2; st.rot.rotation.y += spd * dt; st.hang.forEach(h => h.rotation.z = spd * .42);
+      st.seat.getWorldPosition(P); st.seat.getWorldQuaternion(player.quaternion); player.rotateY(PI); P.y -= 1.05; pose = 'fly';
+      if (!r.wh && t > 2) { r.wh = 1; sfx('whoosh', .5) } done = t > 11.5; break }
+    case 'a_cups': {
+      const spd = Math.min(1, t / 1.5) * Math.min(1, Math.max(0, (8 - t) / 1.5)); st.base.rotation.y += 1.1 * spd * dt; st.cups.forEach((c, i) => c.rotation.y += (i ? 1.6 : 3.4) * spd * dt);
+      st.seat.getWorldPosition(P); P.y -= .85; st.cups[0].getWorldQuaternion(player.quaternion); pose = t > 1 && t < 7 ? 'wee' : 'sit'; if (pose === 'wee') P.y -= .05; done = t > 8; break }
+    case 'a_spring': {
+      const e2 = Math.min(1, t / 1) * Math.min(1, Math.max(0, (6.5 - t) / 1)); st.body.rotation.x = Math.sin(t * 5) * .32 * e2; st.body.rotation.z = Math.sin(t * 3.3) * .12 * e2; st.body.position.y = st.by + Math.abs(Math.sin(t * 5)) * .1 * e2;
+      const k = Math.floor(t * 5 / PI); if (k !== r.k) { r.k = k; if (e2 > .3) SYN.boing() }
+      st.seat.getWorldPosition(P); P.y -= .85; st.seat.getWorldQuaternion(player.quaternion); done = t > 6.5; break }
+    case 'a_zip': {
+      const cy = x => 8.25 + (x + 7) * (4.3 - 8.25) / 14, face = st.yaw + PI / 2;
+      if (!r.ph) { r.ph = 'climb'; r.t0 = 0 }
+      const lt = t - r.t0; let loc;
+      if (r.ph === 'climb') { loc = V(-8.3, Math.min(1, lt / 1.6) * 4.85, 0); pose = 'climb'; if (lt >= 1.6) { r.ph = 'walk'; r.t0 = t } }
+      else if (r.ph === 'walk') { loc = V(lerp(-8.3, -6.6, Math.min(1, lt / .4)), 4.93, 0); pose = 'stand'; if (lt >= .4) { r.ph = 'zip'; r.t0 = t; r.x = st.tx0; r.v = 0; sfx('whoosh', .6) } }
+      else if (r.ph === 'zip') { r.v = Math.min(9, r.v + dt * 5); r.x = Math.min(6.5, r.x + r.v * dt); st.trolley.position.x = r.x; st.trolley.position.y = cy(r.x); loc = V(r.x, cy(r.x) - 3.2, 0); pose = 'hang'; if (r.x >= 6.5) { r.ph = 'bounce'; r.t0 = t } }
+      else if (r.ph === 'bounce') { const b = Math.sin(lt * 14) * .25 * Math.max(0, 1 - lt / .6); st.trolley.position.x = 6.5 + b; loc = V(6.5 + b, cy(6.5) - 3.2, 0); pose = 'hang'; if (lt >= .6) { r.ph = 'drop'; r.t0 = t } }
+      else { const f2 = Math.min(1, lt / .5); loc = V(lerp(6.5, 8.8, f2), lerp(cy(6.5) - 3.2, 0, f2), 0); pose = 'stand'; if (lt >= .5) done = true }
+      P.copy(st.L(loc)); player.rotation.set(0, face, 0); break }
+    case 'a_bars': {
+      const face = st.yaw + PI / 2; let loc;
+      if (t < 1) { loc = V(lerp(-4.3, -3.75, t), t * .35, 0); pose = 'climb' }
+      else if (t < 7) { const f2 = (t - 1) / 6; loc = V(lerp(-3.0, 3.0, f2), .33 + Math.abs(Math.sin(f2 * PI * 11)) * .06, 0); pose = 'monkey' }
+      else { const f2 = Math.min(1, (t - 7) / .5); loc = V(lerp(3.0, 4.4, f2), .33 * (1 - f2), 0); pose = 'stand'; done = t > 7.5 }
+      P.copy(st.L(loc)); player.rotation.set(0, face, 0); break }
     case 'a_coaster': { const p = CO.curve.getPointAt(r.u), v = 6 + 2.6 * (6.8 - p.y); r.u += v * dt / CO.len; if (r.u >= 1) { r.u = 0; done = true } placeCart(r.u); P.copy(CO.cart.position); P.y -= .5; player.quaternion.copy(CO.cart.quaternion); pose = 'wee'; break }
   }
   if (done) { endRide(); return 'stand' }
@@ -530,7 +636,7 @@ function updRide(dt) {
 
 /* ================= loop ================= */
 let last = performance.now();
-const camFocus = ok3d ? V(0, 1.4, 7) : null;
+const camFocus = ok3d ? V(0, 1.4, 7) : null; if (ok3d) tmpV = V();
 function resize() { if (!ok3d) return; const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); if (camera) { camera.aspect = w / h; camera.updateProjectionMatrix() } }
 addEventListener('resize', resize);
 let acc = 0;
@@ -543,7 +649,7 @@ function frame(now) {
     if (sp > .4 && AN.cheer <= 0) { const ty = Math.atan2(v.x, v.z); let d = ty - player.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); player.rotation.y += d * Math.min(1, dt * 12) }
     const P = player.position; near = null; let bd = 1e9;
     if (PH.ground) for (const s of SPOTS) { const d = Math.hypot(P.x - s.p.x, P.z - s.p.z); if (d < s.r && d < bd) { bd = d; near = s } }
-    if (near !== lastNear) { lastNear = near; const b = $('#act'); if (!near) b.classList.add('hidden'); else { b.classList.remove('hidden'); const it = ITEM[near.id]; if (near.id === 'school') { b.classList.remove('lock'); b.textContent = near.label } else if (owns(near.id)) { b.classList.remove('lock'); b.textContent = '▶ ' + it.verb } else { b.classList.add('lock'); b.textContent = '🔒 ' + it.name + ' — win a quiz!' } } }
+    if (near !== lastNear) { lastNear = near; const b = $('#act'); if (!near) b.classList.add('hidden'); else { b.classList.remove('hidden'); const it = ITEM[near.id]; if (near.label) { b.classList.remove('lock'); b.textContent = near.label } else if (owns(near.id)) { b.classList.remove('lock'); b.textContent = '▶ ' + it.verb } else { b.classList.add('lock'); b.textContent = '🔒 ' + it.name + ' — win a quiz!' } } }
   } else pose = updRide(dt);
   animate(dt, pose);
   updPuffs(dt);
@@ -552,6 +658,13 @@ function frame(now) {
   if (ST.a_swing && !(ride && ride.id === 'a_swing')) ST.a_swing.sw[0].p.rotation.x *= .95;
   if (ST.a_swing) ST.a_swing.sw[1].p.rotation.x = Math.sin(t * 1.6) * .18;
   if (ST.a_seesaw) ST.a_seesaw.duck.position.y = .55 + Math.abs(Math.sin(t * 3)) * .08;
+  const riding = id => ride && ride.id === id;
+  if (ST.a_ferris) { if (!riding('a_ferris') && owns('a_ferris')) ST.a_ferris.wheel.rotation.z -= dt * .1; ST.a_ferris.cars.forEach(c => c.rotation.z = -ST.a_ferris.wheel.rotation.z) }
+  if (ST.a_flyer && !riding('a_flyer') && owns('a_flyer')) { ST.a_flyer.rot.rotation.y += dt * .3; ST.a_flyer.hang.forEach(h => h.rotation.z += (.12 - h.rotation.z) * dt * 2) }
+  AN.cupsW = (!riding('a_cups') && owns('a_cups')) ? .25 : 0; if (ST.a_cups) { ST.a_cups.base.rotation.y += AN.cupsW * dt; if (AN.cupsW) ST.a_cups.cups.forEach((c, i) => c.rotation.y += (.4 + i * .15) * dt) }
+  if (ST.a_zip && !riding('a_zip')) { const tr = ST.a_zip.trolley; tr.position.x += (ST.a_zip.tx0 - tr.position.x) * dt * .8; tr.position.y = 8.25 + (tr.position.x + 7) * (4.3 - 8.25) / 14 }
+  if (ST.a_spring && !riding('a_spring')) ST.a_spring.body.rotation.x = Math.sin(t * 1.5) * .03;
+  if (SHELF) SHELF.slots.forEach((s, k) => { if (s.userData.tro) s.userData.tro.rotation.y = Math.sin(t * .8 + k) * .5 });
   AN.merryW = (!(ride && ride.id === 'a_merry') && owns('a_merry')) ? .3 : 0; if (ST.a_merry) ST.a_merry.rot.rotation.y += AN.merryW * dt;
   if (AN.trampHit > 0) { AN.trampHit -= dt * 4; ST.a_tramp.mat.position.y = .84 - Math.max(0, AN.trampHit) * .25 }
   DECOR.clouds.forEach((c, i) => { c.position.x += dt * (.6 + i * .05); if (c.position.x > 80) c.position.x = -80 });

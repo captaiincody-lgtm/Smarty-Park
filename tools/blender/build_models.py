@@ -569,7 +569,7 @@ def build_nature():
 def build_ground():
     G = empty('Ground')
     cyl('Grass', 120, 120, .1, mat('3fae3a'), G, (0, 0, -.05), seg=64, sharp=30)
-    cyl('ParkLawn', 31, 31, .06, mat('56c447'), G, (0, 0, .0), seg=96, sharp=30)
+    cyl('ParkLawn', 44, 44, .06, mat('56c447'), G, (0, 0, .0), seg=96, sharp=30)
     bm = bmesh.new()
     def ring(r0, r1, z, seg=96):
         a = [bm.verts.new((math.cos(i / seg * 2 * math.pi) * r0, math.sin(i / seg * 2 * math.pi) * r0, z)) for i in range(seg)]
@@ -585,26 +585,31 @@ def build_ground():
     cyl('Plaza', 5, 5, .08, mat('ffd98a'), G, (0, 0, .03), seg=64, sharp=30)
     torus('PlazaRing', 4.2, .06, mat(TANG), G, (0, 0, .07), seg=64, rseg=6)
     sp = Batch()
-    for ang in (30, 90, 150, 210, 270, 330):       # dirt paths from the ring out to each ride
-        a = R(ang); dx, dy = math.sin(a), -math.cos(a); rr = 13.2 if ang != 330 else 20.5
+    for ang, rr in ((30, 13.2), (90, 13.2), (150, 13.2), (210, 13.2), (270, 13.2), (330, 20.5), (180, 33.5), (125, 33), (255, 33), (55, 33)):  # stepping-stone paths
+        a = R(ang); dx, dy = math.sin(a), -math.cos(a)
         for k in range(int((rr - 10.8) / .7)):
             r = 11.2 + k * .7; sp.cyl(.32, .32, .05, mat('f2c46b'), (dx * r, dy * r, .03), 12)
     sp.done('Stepping', G)
+    bm = bmesh.new()
+    seg = 128; a_ = [bm.verts.new((math.cos(i / seg * 2 * math.pi) * 30.4, math.sin(i / seg * 2 * math.pi) * 30.4, .045)) for i in range(seg)]
+    b_ = [bm.verts.new((math.cos(i / seg * 2 * math.pi) * 31.8, math.sin(i / seg * 2 * math.pi) * 31.8, .045)) for i in range(seg)]
+    for i in range(seg): bm.faces.new((a_[i], b_[i], b_[(i + 1) % seg], a_[(i + 1) % seg]))
+    obj_from_bm('OuterPath', bm, mat('f2c46b'), G, smooth=False)
     hills = Batch()
-    for i in range(14):
-        a = i / 14 * 2 * math.pi + .2; r = 62 + (i % 3) * 8
+    for i in range(16):
+        a = i / 16 * 2 * math.pi + .2; r = 98 + (i % 3) * 10
         hills.ball(14 + (i % 4) * 3, mat('3aa63a' if i % 2 else '48b847'), (math.cos(a) * r, math.sin(a) * r, -8), seg=20, scale=(1.4, 1.4, .7))
     hills.done('Hills', G)
     f = Batch(); cols = [PINK, SUN, SKY, GRAPE, TANG, LIME]
-    for i in range(80):
-        a = i / 80 * 2 * math.pi; x, y = math.sin(a) * 31, -math.cos(a) * 31
+    for i in range(112):
+        a = i / 112 * 2 * math.pi; x, y = math.sin(a) * 44, -math.cos(a) * 44
         q = Vector((0, 1, 0)).rotation_difference(Vector((x, y, 0)).normalized())
         f.cube((.36, .2, 1.1), mat(cols[i % 6]), (x, y, .55), rot=q)
         f.add(lambda bm, M: bmesh.ops.create_cone(bm, cap_ends=True, segments=4, radius1=.26, radius2=0, depth=.3, matrix=M), mat(cols[i % 6]),
               Matrix.Translation((x, y, 1.25)) @ q.to_matrix().to_4x4() @ Matrix.Rotation(R(45), 4, 'Z') @ Matrix.Diagonal((1, .55, 1, 1)))
     f.done('FencePosts', G)
-    torus('FenceRail', 31, .07, mat(WHITE), G, (0, 0, .85), seg=160, rseg=6)
-    torus('FenceRail2', 31, .07, mat(WHITE), G, (0, 0, .4), seg=160, rseg=6)
+    torus('FenceRail', 44, .07, mat(WHITE), G, (0, 0, .85), seg=160, rseg=6)
+    torus('FenceRail2', 44, .07, mat(WHITE), G, (0, 0, .4), seg=160, rseg=6)
     return G
 
 # ------------------------------------------------------------------ build + export
@@ -613,6 +618,8 @@ for k, t in (('a_tramp', 'Trampoline'), ('a_slide', 'Super Slide'), ('a_swing', 
     build_sign(k, t)
 build_tramp(); build_swing(); build_merry(); build_seesaw(); build_slide()
 C, K, pts = build_coaster(); build_school(); build_nature(); build_ground()
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_more; build_more.install(globals())
 
 # the badge glyph is not in Blender's built-in font; swap for a 5-point star mesh
 b = bpy.data.objects.get('Badge')

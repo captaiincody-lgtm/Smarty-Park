@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Smarty Park">
+<title>Smarty Park</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd23f">
+<meta name="claude:search" content="A colorful learning game for first graders. Kids pick a subject (math, reading, science, social studies, art or music), answer five questions with tap-to-hear natural voices, and a pickle mascot with his own voice explains any wrong answer before they try again. Good scores win outfits for a 3D stickman or unlock playground rides like a trampoline, slide, swings, merry-go-round, seesaw and roller coaster. The 3D park is built in Blender, with a jumping, sprinting stickman and cheerful kid-friendly music. Works on PC and iPad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: giggly, warm, encouraging — a Saturday-morning cartoon that quietly teaches
+   IDEA: a sunny playground where the schoolhouse is the ticket booth
+   PICTURE: the 3D park itself, full screen; quiz cards float over it like big sticker sheets
+   COLOUR and TYPE: sky blue, grass green, sunshine yellow, bubblegum pink, grape; Fredoka rounded
+   LAYOUT: world fills the screen, chunky HUD on top, joystick + PLAY button at the thumbs */
+:root{--ink:#2b2350;--sun:#ffd23f;--pink:#ff5fa2;--grape:#8b5cf6;--sky:#4cc3ff;--lime:#5fd35a;--tang:#ff8a3d;--paper:#fffaf0;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fdcff;font-family:'Fredoka',ui-rounded,system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;color:inherit}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.btn{background:var(--sun);font-weight:700;font-size:19px;padding:10px 20px;border-radius:999px;box-shadow:0 5px 0 rgba(43,35,80,.28);min-height:50px;white-space:nowrap}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(43,35,80,.28)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+#hud>*{pointer-events:auto}
+.logo{background:#fff;border-radius:22px;padding:6px 16px 8px;box-shadow:0 5px 0 rgba(43,35,80,.2);line-height:1.1}
+.logo b{display:block;font-size:26px;font-weight:700;background:linear-gradient(90deg,#ff5fa2,#ff8a3d,#f5b400,#5fd35a,#4cc3ff,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{font-size:14px;font-weight:600;opacity:.75}
+.hb{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.learn{background:var(--pink);color:#fff;font-size:22px;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#hint{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;background:rgba(255,255,255,.88);padding:8px 16px;border-radius:999px;font-weight:600;font-size:15px;white-space:nowrap;pointer-events:none}
+#joy{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.35);border:5px solid rgba(255,255,255,.8);z-index:5;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:var(--sun);box-shadow:0 5px 0 rgba(43,35,80,.3)}
+#jumpB,#sprintB{position:fixed;z-index:5;border-radius:50%;color:#fff;font-weight:700;display:none;flex-direction:column;align-items:center;justify-content:center;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none}
+#jumpB{right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:110px;height:110px;background:var(--pink);box-shadow:0 7px 0 #c02d72;font-size:40px}
+#sprintB{right:max(146px,calc(env(safe-area-inset-right) + 124px));bottom:max(30px,env(safe-area-inset-bottom));width:84px;height:84px;background:var(--sky);box-shadow:0 6px 0 #1b8fd1;font-size:28px}
+#jumpB small,#sprintB small{font-size:13px;margin-top:2px}
+#jumpB.on,#sprintB.on{transform:translateY(5px);box-shadow:none}
+body.touch #jumpB,body.touch #sprintB{display:flex}
+body.busy #jumpB,body.busy #sprintB{display:none!important}
+body.touch #act{bottom:max(160px,calc(env(safe-area-inset-bottom) + 150px));right:max(20px,env(safe-area-inset-right))}
+#act{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:5;font-size:24px;font-weight:700;padding:18px 28px;border-radius:30px;background:var(--lime);color:#fff;box-shadow:0 7px 0 #2f9a2b;max-width:min(360px,60vw);white-space:normal;text-align:center;animation:pop .35s}
+#act.lock{background:#9ca3af;box-shadow:0 7px 0 #6b7280}
+#act:active{transform:translateY(5px);box-shadow:0 2px 0 #2f9a2b}
+@keyframes pop{from{transform:scale(.6)}}
+#toast{position:fixed;left:50%;top:110px;transform:translate(-50%,-30px);z-index:40;background:#fff;border:5px solid var(--sun);border-radius:24px;padding:12px 22px;font-size:20px;font-weight:600;text-align:center;opacity:0;transition:.35s;pointer-events:none;width:max-content;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+body.busy #joy,body.busy #act,body.busy #hint{display:none!important}
+@media (max-width:640px){.logo b{font-size:20px}.btn{font-size:16px;padding:8px 14px;min-height:44px}.learn{font-size:18px}#joy{width:124px;height:124px}#knob{width:56px;height:56px;margin:-28px 0 0 -28px}#act{font-size:19px;padding:14px 18px}#hint{display:none}}
+</style>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="logo"><b>Smarty Park</b><span id="prizes">Prizes: 0</span></div>
+  <div class="hb">
+    <button class="btn learn" id="bLearn">📚 Learn &amp; Win!</button>
+    <button class="btn" id="bMusic" aria-pressed="true" style="background:#fff3b0">🎵 Music</button>
+    <button class="btn" id="bCloset" style="background:#c4f1ff">👕 Closet</button>
+    <button class="btn" id="bGrown" style="background:#fff">Grown-ups</button>
+  </div>
+</div>
+<div id="hint">Move: WASD / arrows · Jump: Space (twice for a flip!) · Sprint: Shift · Play: E</div>
+<div id="joy"><div id="knob"></div></div>
+<button id="act" class="hidden"></button>
+<button id="jumpB" aria-label="Jump">⤒<small>JUMP</small></button>
+<button id="sprintB" aria-label="Sprint (hold)">💨<small>RUN</small></button>
+<div id="toast"></div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(43,35,80,.42);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#modal.on{display:flex}
+.card{background:var(--paper);border-radius:34px;border:6px solid #fff;box-shadow:0 12px 0 rgba(43,35,80,.18);width:min(940px,100%);max-height:100%;overflow:auto;padding:clamp(16px,3vw,32px);position:relative;touch-action:pan-y;user-select:text;-webkit-user-select:text;animation:pop .3s}
+.x{position:absolute;right:14px;top:14px;width:50px;height:50px;border-radius:50%;background:#fff;font-size:24px;font-weight:700;box-shadow:0 4px 0 rgba(43,35,80,.2)}
+h2{font-size:clamp(28px,4.5vw,44px);line-height:1.05;margin:0 56px 6px 0;text-wrap:balance}
+.sub{font-size:18px;margin:0 0 18px;opacity:.8}
+.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.sb{border-radius:26px;padding:16px 18px;color:#fff;text-align:left;display:flex;gap:14px;align-items:center;box-shadow:0 7px 0 rgba(43,35,80,.25);min-height:96px}
+.sb:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(43,35,80,.25)}
+.sb .ic{font-size:46px;line-height:1}
+.sb b{display:block;font-size:26px}
+.sb small{font-size:16px;font-weight:600;opacity:.95}
+.stars{letter-spacing:2px}
+</style>
+<div id="modal"><div class="card" id="card"></div></div>
+
+<style>
+.qhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 56px 12px 0}
+.tag{color:#fff;font-weight:700;border-radius:999px;padding:6px 16px;font-size:18px}
+.dots{display:flex;gap:6px}
+.dots i{width:30px;height:30px;border-radius:50%;background:#eee8ff;display:grid;place-items:center;font-style:normal;font-size:16px;font-weight:700}
+.dots i.now{background:var(--sun)}
+.dots i.ok{background:var(--lime);color:#fff}
+.dots i.meh{background:#c4b5fd;color:#fff}
+.say{background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:17px;box-shadow:0 4px 0 rgba(43,35,80,.18);min-height:44px}
+.q{font-size:clamp(26px,4.2vw,40px);font-weight:600;line-height:1.15;margin:6px 0 4px;text-wrap:balance}
+.show{font-size:clamp(30px,6vw,50px);text-align:center;margin:10px 0 16px;line-height:1.3}
+.show:empty{display:none}
+.grp{display:inline-block;font-size:.62em;max-width:7em;vertical-align:middle;word-break:break-all;line-height:1.15}
+.op{font-weight:700;margin:0 .25em;vertical-align:middle}
+.five{display:inline-block;padding:2px 8px;margin:4px;border:3px dashed #c4b5fd;border-radius:16px;font-size:.75em}
+.gone{display:inline-block;position:relative;opacity:.4}
+.gone::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;height:5px;background:#e11d48;transform:rotate(-30deg);border-radius:3px}
+.sw{display:inline-block;width:1.2em;height:1.2em;border-radius:50%;vertical-align:middle;border:4px solid #fff;box-shadow:0 3px 0 rgba(43,35,80,.2)}
+.bt{display:inline-flex;align-items:flex-end;gap:5px;padding:8px;background:#fff;border-radius:16px}
+.ten{display:inline-block;width:16px;height:120px;border-radius:3px;background:repeating-linear-gradient(#4cc3ff 0 11px,#1b8fd1 11px 12px)}
+.ones{display:inline-flex;flex-direction:column-reverse;gap:2px;margin-left:6px}
+.one{display:block;width:12px;height:12px;border-radius:2px;background:var(--tang)}
+.big{font-size:1.3em}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ch{font-size:clamp(21px,3.2vw,30px);font-weight:600;padding:16px;border-radius:24px;background:#fff;border:4px solid #e4ddff;box-shadow:0 6px 0 #d3c9fb;min-height:84px;line-height:1.15}
+.ch:active{transform:translateY(4px);box-shadow:0 2px 0 #d3c9fb}
+.ch.yes{background:var(--lime);border-color:#3da538;color:#fff;box-shadow:0 6px 0 #2f9a2b}
+.ch.no{background:#f1f1f1;color:#a3a3a3;border-color:#e5e5e5;box-shadow:none;text-decoration:line-through;animation:shake .45s}
+.ch .k{display:inline-block;font-size:.6em;opacity:.45;margin-right:6px;vertical-align:middle}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+@media (max-width:520px){.choices{grid-template-columns:1fr}.ch{min-height:64px}}
+.cheer{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:35;font-size:clamp(40px,8vw,80px);font-weight:700;color:#fff;-webkit-text-stroke:3px var(--ink);text-shadow:0 6px 0 var(--ink);white-space:nowrap;pointer-events:none;animation:boom 1.2s forwards}
+@keyframes boom{0%{transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}25%{transform:translate(-50%,-50%) scale(1.15) rotate(4deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%) scale(1)}}
+.conf{position:fixed;top:-20px;width:14px;height:20px;z-index:34;pointer-events:none;border-radius:3px;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+</style>
+
+<style>
+#pk{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;align-items:flex-end;justify-content:center;gap:6px;padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:linear-gradient(transparent,rgba(43,35,80,.35))}
+#pk.on{display:flex;animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{transform:translateY(100%)}}
+#pk svg{width:clamp(110px,18vw,180px);flex:none;animation:wob 1.4s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes wob{50%{transform:rotate(4deg) translateY(-6px)}}
+.bub{background:#fff;border:5px solid #6cc24a;border-radius:28px;padding:16px 20px;max-width:620px;margin-bottom:40px;position:relative;box-shadow:0 8px 0 rgba(43,35,80,.18)}
+.bub::before{content:'';position:absolute;left:-22px;bottom:34px;border:14px solid transparent;border-right:16px solid #6cc24a}
+.bub b{display:block;font-size:clamp(22px,3vw,30px);color:#2f8a1f;line-height:1.1;margin-bottom:6px}
+.bub p{font-size:clamp(18px,2.4vw,23px);line-height:1.35;margin:0 0 12px}
+.bub .row{display:flex;gap:10px;flex-wrap:wrap}
+@media (max-width:560px){#pk{flex-direction:column;align-items:center}.bub{margin-bottom:0}.bub::before{display:none}#pk svg{width:96px;margin-bottom:-14px;position:relative;z-index:1}}
+</style>
+<div id="pk"></div>
+
+<style>
+.res{text-align:center}
+.bigstars{font-size:clamp(46px,9vw,76px);letter-spacing:4px;margin:6px 0}
+.bigstars i{font-style:normal;display:inline-block;animation:pop .4s backwards}
+.prz{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin:16px 0}
+.pz{background:#fff;border:4px solid #e4ddff;border-radius:24px;padding:14px;box-shadow:0 6px 0 #d3c9fb;font-weight:600;font-size:19px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.pz:active{transform:translateY(4px)}
+.pz .em{font-size:52px;line-height:1}
+.pz small{font-size:14px;opacity:.7}
+.pz.area{border-color:#ffd23f;box-shadow:0 6px 0 #f0b800}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{padding:8px 16px;border-radius:999px;background:#fff;font-weight:700;font-size:17px;min-height:44px;box-shadow:0 4px 0 rgba(43,35,80,.15)}
+.tabs button.on{background:var(--grape);color:#fff}
+.pz.own{cursor:pointer}
+.pz.on{border-color:var(--lime);background:#ecffe9;box-shadow:0 6px 0 #3da538}
+.pz.lockd{opacity:.5;filter:grayscale(1)}
+.gtable{width:100%;border-collapse:collapse;font-size:17px;margin:8px 0 16px}
+.gtable td,.gtable th{padding:8px 6px;border-bottom:2px solid #eee8ff;text-align:left}
+.gtable td.n{text-align:right;white-space:nowrap}
+.set{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.set select{font:inherit;font-size:17px;padding:8px 12px;border-radius:14px;border:3px solid #e4ddff;min-height:44px}
+.note{font-size:15px;line-height:1.5;opacity:.85}
+.miss{font-size:16px;line-height:1.4;margin:0;padding-left:20px}
+.miss li{margin-bottom:6px}
+</style>
+
+<style>
+#title{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 30%,#fff6b8 0,#ffd23f 35%,#ff8a3d 100%)}
+#title h1{font-size:clamp(52px,11vw,110px);line-height:.95;margin:0;color:#fff;-webkit-text-stroke:4px var(--ink);text-shadow:0 8px 0 var(--ink);letter-spacing:1px}
+#title p{font-size:clamp(19px,2.8vw,26px);font-weight:600;max-width:640px;margin:6px 0 14px}
+#title svg{width:clamp(120px,20vw,190px);animation:wob 1.4s ease-in-out infinite;transform-origin:50% 100%}
+#go{font-size:30px;padding:16px 44px;background:var(--pink);color:#fff;box-shadow:0 8px 0 #c02d72;min-height:70px}
+#err{font-size:16px;max-width:520px}
+#load{width:min(360px,80vw);height:16px;border-radius:99px;background:rgba(255,255,255,.6);overflow:hidden;margin-top:6px}
+#load i{display:block;height:100%;width:0;background:var(--pink);border-radius:99px;transition:width .2s}
+#go:disabled{opacity:.55;transform:none}
+</style>
+<div id="title">
+  <div id="tpk"></div>
+  <h1>Smarty Park</h1>
+  <p>Answer questions with Professor Pickles to win cool outfits and unlock rides at the park!</p>
+  <button class="btn" id="go" disabled>Loading…</button>
+  <div id="load"><i></i></div>
+  <div id="err"></div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

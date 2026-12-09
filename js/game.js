@@ -146,11 +146,21 @@ function confetti(n) { const cols = ['#ff5fa2', '#ffd23f', '#4cc3ff', '#5fd35a',
 function cheerText(t) { const el = document.createElement('div'); el.className = 'cheer'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1250) }
 
 /* ================= subject menu ================= */
-function openLearn() { sfx('click'); if (!DATA.q) { toast('Still loading questions…'); return } open(`<button class="x" data-x aria-label="Close">✕</button><h2>Pick a subject!</h2><p class="sub">Get ${S.need} or more stars out of 5 to win a prize. 🎁</p><div class="subs">${DATA.q.subjects.map(s => `<button class="sb" style="background:${s.col}" data-s="${s.id}"><span class="ic">${s.icon}</span><span><b>${s.name}</b><small class="stars">Best: ${starStr(S.best[s.id] || 0)}</small></span></button>`).join('')}</div>`) }
+const quizWon = z => (S.best[z.id] || 0) >= S.need;
+function subjStats(sub) { const won = sub.quizzes.filter(quizWon).length, stars = sub.quizzes.reduce((a, z) => a + (S.best[z.id] || 0), 0); return { won, stars, n: sub.quizzes.length } }
+function openLearn() {
+  sfx('click'); if (!DATA.q) { toast('Still loading questions…'); return }
+  open(`<button class="x" data-x aria-label="Close">✕</button><h2>Pick a subject!</h2><p class="sub">Every subject has 5 or more quizzes. Get ${S.need} or more stars on a quiz to win a prize. 🎁</p><div class="subs">${DATA.q.subjects.map(s => { const st = subjStats(s); return `<button class="sb" style="background:${s.col}" data-subj="${s.id}"><span class="ic">${s.icon}</span><span><b>${s.name}</b><small>${st.won === st.n ? '🏆 All quizzes won!' : `✅ ${st.won} of ${st.n} quizzes won`}</small></span></button>` }).join('')}</div>`);
+}
+function openSubject(id) {
+  sfx('click'); const sub = DATA.q.subjects.find(s => s.id === id); if (!sub) return; const nextUp = sub.quizzes.findIndex(z => !quizWon(z));
+  open(`<button class="x" data-x aria-label="Close">✕</button><button class="back" data-learn>← Subjects</button><h2>${sub.icon} ${sub.name}</h2><p class="sub">Pick a quiz! Each one has 5 questions.</p><div class="qzs">${sub.quizzes.map((z, i) => { const b = S.best[z.id] || 0, won = quizWon(z); return `<button class="qz ${won ? 'won' : ''} ${i === nextUp ? 'next' : ''}" data-qz="${sub.id}|${i}" style="--c:${sub.col}"><span class="qn">Quiz ${i + 1}</span><span class="qi">${z.icon}</span><b>${esc(z.name)}</b><small class="stars">${starStr(b)}</small>${i === nextUp ? '<em>Next up!</em>' : won ? '<em class="w">Won ✓</em>' : ''}</button>` }).join('')}</div>`);
+}
+
 
 /* ================= quiz ================= */
 let Q = null; const recent = {};
-function buildQuiz(sub) {
+function buildQuiz(sub) { /* sub = a quiz: {id, questions} */
   const rec = recent[sub.id] || [], kinds = {}, out = [];
   const pool = shuffle(sub.questions.filter(q => !rec.includes(q.id))).concat(shuffle(sub.questions.filter(q => rec.includes(q.id))));
   for (const q of pool) { if (out.length >= 5) break; if ((kinds[q.k] || 0) >= 2 && q.k !== 'static') continue; kinds[q.k] = (kinds[q.k] || 0) + 1; out.push(q) }
@@ -159,11 +169,11 @@ function buildQuiz(sub) {
   if (DATA.voice) new Set(out.map(q => (DATA.voice.clips[q.id + ':q'] || [])[0]).filter(Boolean)).forEach(f => loadBuf(`assets/audio/voice/${f}.mp3`).catch(() => { }));
   return out;
 }
-function startQuiz(id) { setSong('quiz'); const sub = DATA.q.subjects.find(s => s.id === id); Q = { sub, list: buildQuiz(sub), i: 0, score: 0, first: true, res: [], lock: false }; renderQ() }
+function startQuiz(sid, qi) { setSong('quiz'); const sub = DATA.q.subjects.find(s => s.id === sid), quiz = sub.quizzes[qi]; Q = { sub, quiz, qi, list: buildQuiz(quiz), i: 0, score: 0, first: true, res: [], lock: false }; renderQ() }
 function renderQ() {
   const q = Q.list[Q.i]; Q.first = true; Q.lock = false;
   open(`<button class="x" data-x aria-label="Quit quiz">✕</button>
-<div class="qhead"><span class="tag" style="background:${Q.sub.col}">${Q.sub.icon} ${Q.sub.name}</span><span class="dots">${Q.list.map((_, i) => `<i class="${i < Q.i ? (Q.res[i] ? 'ok' : 'meh') : i === Q.i ? 'now' : ''}">${i < Q.i ? (Q.res[i] ? '★' : '✓') : i + 1}</i>`).join('')}</span><button class="say" data-say>🔊 Hear it</button></div>
+<div class="qhead"><span class="tag" style="background:${Q.sub.col}">${Q.sub.icon} ${Q.sub.name} · Quiz ${Q.qi + 1}: ${esc(Q.quiz.name)}</span><span class="dots">${Q.list.map((_, i) => `<i class="${i < Q.i ? (Q.res[i] ? 'ok' : 'meh') : i === Q.i ? 'now' : ''}">${i < Q.i ? (Q.res[i] ? '★' : '✓') : i + 1}</i>`).join('')}</span><button class="say" data-say>🔊 Hear it</button></div>
 <div class="q">${esc(q.q)}</div><div class="show">${q.s}</div>
 <div class="choices">${q.choices.map((t, i) => `<button class="ch" data-c="${i}"><span class="k">${i + 1}</span>${esc(t)}</button>`).join('')}</div>`);
 }
@@ -192,25 +202,26 @@ function hidePk() { $('#pk').classList.remove('on') }
 $('#pk').addEventListener('click', e => { if (e.target.closest('[data-again]')) { sfx('click'); hidePk(); stopVoice() } else if (e.target.closest('[data-pksay]')) { const s = $('#pk')._say; if (s) sayClips(s.clips, s.fb) } });
 
 function results() {
-  const sc = Q.score, sub = Q.sub; S.played++; S.best[sub.id] = Math.max(S.best[sub.id] || 0, sc); save(); const pass = sc >= S.need;
+  const sc = Q.score, sub = Q.sub, quiz = Q.quiz; S.played++; S.best[quiz.id] = Math.max(S.best[quiz.id] || 0, sc); save(); const pass = sc >= S.need;
   const msg = sc === 5 ? 'PERFECT! Professor Pickles is doing a happy dance!' : pass ? 'Awesome job, smarty!' : sc >= S.need - 1 ? 'Sooo close! You can do it!' : "Every brain needs practice — even mine, and I'm a pickle!";
   Q.picks = pass ? (sc === 5 ? 2 : 1) : 0; if (pass) { sfx('win'); confetti(70) }
   const top = `<div class="res"><h2 style="margin-right:0">${pass ? 'You did it!' : 'Nice try!'}</h2><div class="bigstars">${[0, 1, 2, 3, 4].map(i => `<i style="animation-delay:${i * .15}s;color:${i < sc ? '#f5b400' : '#d9d3f5'}">★</i>`).join('')}</div><p class="sub">${msg}</p>`;
   if (pass) renderPrize(top);
-  else open(top + `<p class="sub">You need ${S.need} stars to win a prize.</p><div class="acts"><button class="btn" data-s="${sub.id}" style="background:var(--lime);color:#fff">🔁 Try again</button><button class="btn" data-learn>📚 Other subject</button><button class="btn" data-x style="background:#fff">🛝 Go play</button></div></div>`);
+  else open(top + `<p class="sub">You need ${S.need} stars to win a prize.</p><div class="acts"><button class="btn" data-qz="${sub.id}|${Q.qi}" style="background:var(--lime);color:#fff">🔁 Try again</button><button class="btn" data-subj="${sub.id}">📚 Other quizzes</button><button class="btn" data-x style="background:#fff">🛝 Go play</button></div></div>`);
 }
 function renderPrize(top) {
   const un = ITEMS.filter(i => !owns(i.id));
-  if (!un.length) { open((top || '<div class="res">') + `<h2 style="margin-right:0">You own EVERYTHING!</h2><p class="sub">You're a super-star genius. Keep practicing to beat your best stars!</p><div class="acts"><button class="btn" data-x>🛝 Go play</button><button class="btn" data-learn>📚 Learn more</button></div></div>`); return }
+  if (!un.length) { open((top || '<div class="res">') + `<h2 style="margin-right:0">You own EVERYTHING!</h2><p class="sub">You're a super-star genius. Keep practicing to beat your best stars!</p><div class="acts"><button class="btn" data-x>🛝 Go play</button>${nextQuizBtn()}<button class="btn" data-learn>📚 Subjects</button></div></div>`); return }
   const areas = shuffle(un.filter(i => i.kind === 'area')), cos = shuffle(un.filter(i => i.kind !== 'area')); let opts = []; if (areas.length) opts.push(areas.shift()); opts = opts.concat(cos.slice(0, 3)); if (opts.length < 4) opts = opts.concat(areas.slice(0, 4 - opts.length)); opts = shuffle(opts);
   open((top || '<div class="res">') + `<h2 style="margin-right:0;font-size:30px">🎁 Pick ${Q.picks > 1 ? 'a prize (you get 2!)' : 'your prize!'}</h2><div class="prz">${opts.map(o => `<button class="pz ${o.kind === 'area' ? 'area' : ''}" data-p="${o.id}"><span class="em">${prizeIcon(o)}</span>${esc(o.name)}<small>${o.kind === 'area' ? 'Playground ride' : o.kind === 'color' ? 'Body color' : o.kind === 'hat' ? 'Hat' : o.kind === 'face' ? 'Face fun' : 'Back gear'}</small></button>`).join('')}</div></div>`);
 }
+function nextQuizBtn() { if (!Q) return ''; const n = Q.qi + 1; return n < Q.sub.quizzes.length ? `<button class="btn" data-qz="${Q.sub.id}|${n}" style="background:var(--sky);color:#fff">➡️ Quiz ${n + 1}</button>` : '' }
 function takePrize(id) {
   const it = ITEM[id]; if (!it || owns(id)) return; S.owned.push(id); if (it.kind !== 'area') S.eq[it.kind] = id; save(); sfx(it.kind === 'area' ? 'unlock' : 'win'); confetti(50); applyCos(); refreshLocks(); pendingCheer = true;
   if (it.kind === 'area') { markNew(id); toast(`New ride unlocked: ${it.name}! Look for the spinning star ⭐`) } else toast(`You're wearing your ${it.name}!`);
   Q.picks--;
   if (Q.picks > 0) renderPrize('<div class="res"><h2 style="margin-right:0">One more!</h2>');
-  else open(`<div class="res"><div class="show"><span class="em" style="font-size:80px">${prizeIcon(it)}</span></div><h2 style="margin-right:0">${esc(it.name)} is yours!</h2><p class="sub">${it.kind === 'area' ? 'Go find it in the park and hit PLAY!' : 'Check out your new look!'}</p><div class="acts"><button class="btn" data-x style="background:var(--lime);color:#fff">🛝 Go play</button><button class="btn" data-learn>📚 Win another</button></div></div>`);
+  else open(`<div class="res"><div class="show"><span class="em" style="font-size:80px">${prizeIcon(it)}</span></div><h2 style="margin-right:0">${esc(it.name)} is yours!</h2><p class="sub">${it.kind === 'area' ? 'Go find it in the park and hit PLAY!' : 'Check out your new look!'}</p><div class="acts"><button class="btn" data-x style="background:var(--lime);color:#fff">🛝 Go play</button>${nextQuizBtn()}<button class="btn" data-learn>📚 Subjects</button></div></div>`);
 }
 
 /* ================= closet ================= */
@@ -226,7 +237,7 @@ let resetArm = false;
 function openGrown() {
   const pct = S.played ? Math.round(S.first / Math.max(1, S.played * 5) * 100) : 0; const subs = DATA.q ? DATA.q.subjects : [];
   open(`<button class="x" data-x aria-label="Close">✕</button><h2>For grown-ups</h2><p class="sub">Progress is saved on this device.</p>
-<table class="gtable"><tr><th>Subject</th><th>Best score</th></tr>${subs.map(s => `<tr><td>${s.icon} ${s.name}</td><td class="n stars">${starStr(S.best[s.id] || 0)}</td></tr>`).join('')}<tr><td>Quizzes finished</td><td class="n">${S.played}</td></tr><tr><td>Right on the first try</td><td class="n">${S.first} (${pct}%)</td></tr></table>
+<table class="gtable"><tr><th>Subject</th><th>Quizzes won</th><th>Stars</th></tr>${subs.map(s => { const st = subjStats(s); return `<tr><td>${s.icon} ${s.name}</td><td class="n">${st.won} of ${st.n}</td><td class="n">${st.stars} of ${st.n * 5}</td></tr>` }).join('')}<tr><td>Quizzes finished</td><td class="n" colspan="2">${S.played}</td></tr><tr><td>Right on the first try</td><td class="n" colspan="2">${S.first} (${pct}%)</td></tr></table>
 <h3 style="margin:0 0 6px">Recently missed (worth practicing)</h3>${S.missed.length ? `<ul class="miss">${S.missed.map(m => `<li><b>${esc(m.s)}:</b> ${esc(m.q)} → <b>${esc(m.a)}</b></li>`).join('')}</ul>` : '<p class="note">Nothing missed yet!</p>'}
 <h3 style="margin:16px 0 6px">Settings</h3>
 <div class="set"><label for="need">Stars needed to win a prize</label><select id="need">${[3, 4, 5].map(n => `<option ${n === S.need ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -234,14 +245,15 @@ function openGrown() {
 <div class="set"><label for="mvol">Music</label><select id="mvol"><option value="1" ${MUS.on ? 'selected' : ''}>On</option><option value="0" ${MUS.on ? '' : 'selected'}>Off</option></select></div>
 <div class="set"><button class="btn" id="reset" style="background:#fee2e2">Reset all progress</button></div>
 <h3 style="margin:16px 0 6px">What's covered</h3>
-<p class="note"><b>Math</b> (Common Core Grade 1): adding and subtracting within 20, missing numbers, word problems, tens and ones, comparing numbers with &gt; &lt; =, counting to 120, telling time to the hour and half hour, shapes, halves and fourths, measuring, tally marks.<br><b>Reading</b> (Grade 1 foundational skills): sh / ch / th digraphs, blends, short vowels, magic E, rhymes, sight words, syllables, capitals and end marks, short story questions.<br><b>Science</b> (NGSS Grade 1): sound and vibration, light, shadows and mirrors, plant and animal parts, parents and babies, Sun, Moon and star patterns, seasons.<br><b>Social studies</b>: maps, map keys, globes and directions, rules and citizenship, community helpers, needs and wants, goods and services, past and present, US symbols.<br><b>Art</b>: primary and secondary colors, warm and cool colors, tints, lines, patterns, portraits, landscapes, sculpture, texture. <b>Music</b>: high and low, loud and soft, fast and slow, beat, rests, instrument families.<br>Voices: narrator and Professor Pickles are recorded with the open-source Kokoro voice model. Standards differ a little by state.</p>`);
+<p class="note"><b>Math</b> (Common Core Grade 1): adding and subtracting within 20, missing numbers, word problems, tens and ones, comparing numbers with &gt; &lt; =, counting to 120, telling time to the hour and half hour, shapes, halves and fourths, measuring, tally marks.<br><b>Reading</b> (Grade 1 foundational skills): sh / ch / th digraphs, blends, short vowels, magic E, rhymes, sight words, syllables, capitals and end marks, short story questions.<br><b>Science</b> (NGSS Grade 1): sound and vibration, light, shadows and mirrors, plant and animal parts, parents and babies, Sun, Moon and star patterns, seasons.<br><b>Social studies</b>: maps, map keys, globes and directions, rules and citizenship, community helpers, needs and wants, goods and services, past and present, US symbols.<br><b>Art</b>: primary and secondary colors, warm and cool colors, tints, lines, patterns, portraits, landscapes, sculpture, texture. <b>Music</b>: high and low, loud and soft, fast and slow, beat, rests, instrument families.<br><b>Spelling</b>: short-vowel words, letter teams, magic E, sight words, missing letters. <b>Geography</b>: land and water, our planet, where we live, directions, animals and neighbors around the world. <b>Health</b>: healthy foods, food groups, germs and hygiene, sleep and exercise, body parts and senses. <b>Safety</b>: road, fire, home, playground and weather safety, and knowing trusted grown-ups. <b>Feelings &amp; Friends</b>: naming feelings, calm-down tools, friendship, solving problems, a never-give-up mindset. <b>Time &amp; Money</b>: days, months, seasons, coins and counting money, clock basics.<br>Voices: narrator and Professor Pickles are recorded with the open-source Kokoro voice model. Standards differ a little by state.</p>`);
 }
 
 /* ================= card events ================= */
 card.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.hasAttribute('data-x')) { sfx('click'); close(); return }
-  if (t.dataset.s) { sfx('click'); startQuiz(t.dataset.s); return }
+  if (t.dataset.subj) { openSubject(t.dataset.subj); return }
+  if (t.dataset.qz) { sfx('click'); const [sid, qi] = t.dataset.qz.split('|'); startQuiz(sid, +qi); return }
   if (t.hasAttribute('data-learn')) { openLearn(); return }
   if (t.dataset.c != null) { choose(+t.dataset.c); return }
   if (t.hasAttribute('data-say')) { hearQ(); return }

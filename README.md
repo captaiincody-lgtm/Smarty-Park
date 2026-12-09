@@ -1,6 +1,6 @@
 # Smarty Park
 
-An education-first 3D playground game for first graders. Pick a subject, answer five questions, and win outfits for your stickman or unlock playground rides. When an answer is wrong, Professor Pickles pops up, explains the right answer, and the kid tries again.
+An education-first 3D playground game for first graders. Pick one of 12 subjects (Math, Reading, Spelling, Science, Social Studies, Geography, Health, Safety, Feelings & Friends, Time & Money, Art, Music), pick one of its 5–7 quizzes, answer five questions, and win outfits for your stickman or unlock playground rides. When an answer is wrong, Professor Pickles pops up, explains the right answer, and the kid tries again.
 
 Runs in any modern browser on PC and iPad. No build step is needed to play.
 
@@ -30,14 +30,14 @@ python3 -m http.server 8000     # then open http://localhost:8000
 | `index.html`, `js/game.js` | The game: UI, quizzes, physics, animation, rides | Hand-written. three.js r128 is vendored in `vendor/` |
 | `assets/models/smartypark.gltf.json` | Every 3D model: character, outfits, rides, schoolhouse, trees, fence, coaster | `tools/blender/build_models.py` (Blender 5.0 `bpy`) |
 | `data/coaster.json` | The roller-coaster path, shared by the Blender track and the ride | Same Blender script |
-| `data/questions.json` | ~200 first-grade questions in 6 subjects | `tools/questions/build.mjs` from `tools/questions/bank.mjs` |
-| `assets/audio/voice/*.mp3`, `data/voice.json` | Narrator and Professor Pickles voices | `tools/voice/render_voice.py` ([Kokoro](https://github.com/thewh1teagle/kokoro-onnx) neural TTS) |
+| `data/questions.json` | 457 first-grade questions: 63 quizzes in 12 subjects | `tools/questions/build.mjs` from `tools/questions/bank.mjs` |
+| `assets/audio/voice/*.mp3`, `data/voice.json` | Narrator and Professor Pickles voices, one file per quiz | `tools/voice/render_voice.py` ([Kokoro](https://github.com/thewh1teagle/kokoro-onnx) neural TTS) |
 | `assets/audio/music/*.mp3`, `assets/audio/sfx.mp3`, `data/audio.json` | Park theme, quiz theme, sound effects | `tools/music/compose.py` ([GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) soundfont + [TinySoundFont](https://github.com/schellingb/TinySoundFont)) |
 
 ## Changing things
 
 ```bash
-# questions -> then re-render voices so the audio matches
+# questions (edit the quiz lists at the bottom of tools/questions/bank.mjs) -> then re-render voices so the audio matches
 node tools/questions/build.mjs
 pip install kokoro-onnx soundfile numpy          # plus ffmpeg on PATH
 #   download kokoro-v1.0.onnx + voices-v1.0.bin from

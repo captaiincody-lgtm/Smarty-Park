@@ -6,7 +6,7 @@ Professor Pickles (explanations + silly lines): Kokoro 'am_puck', pitched up for
 Model files (Apache-2.0) come from https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0):
   kokoro-v1.0.onnx, voices-v1.0.bin   -> pass their folder with --models
 Usage: python tools/voice/render_voice.py --models /opt/models
-Writes assets/audio/voice/<subject><n>.mp3 (24 questions per file), common.mp3 and data/voice.json.
+Writes assets/audio/voice/<quiz id>.mp3 (one per quiz), common.mp3 and data/voice.json.
 Clips are cached by text hash in .voice-cache/ so re-runs only render what changed.
 """
 import argparse, hashlib, json, os, subprocess, sys
@@ -57,19 +57,17 @@ def sprite(name, items):
     print(f'  {name}: {len(items)} clips, {cur:.0f}s -> {os.path.getsize(out)//1024} KB'); return idx
 
 data = json.load(open(os.path.join(ROOT, 'data', 'questions.json')))
-CHUNK = 24   # questions per audio file, so a quiz only downloads the clips it needs
 for f in os.listdir(os.path.join(ROOT, 'assets', 'audio', 'voice')):
     if f.endswith('.mp3'): os.remove(os.path.join(ROOT, 'assets', 'audio', 'voice', f))
 voice = {'clips': {}}
 def add(name, items):
     for k, v in sprite(name, items).items(): voice['clips'][k] = [name] + v
 for s in data['subjects']:
-    qs = s['questions']
-    for c in range(0, len(qs), CHUNK):
+    for z in s['quizzes']:          # one audio file per quiz, so a quiz only downloads its own clips
         items = []
-        for q in qs[c:c + CHUNK]:
+        for q in z['questions']:
             items.append((q['id'] + ':q', q['tts'], 'n')); items.append((q['id'] + ':w', q['ttsW'], 'p'))
-        add(f"{s['id']}{c // CHUNK}", items)
+        add(z['id'], items)
 common = [(f'wrong{i}', t, 'p') for i, t in enumerate(data['lines']['wrong'])]
 common += [('hello', "Hi there! I'm Professor Pickles. Let's learn something awesome today!", 'p'),
            ('sample', 'Which word rhymes with cat? ... Is it hat, dog, or cup?', 'n'),
